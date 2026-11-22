@@ -52,4 +52,18 @@ class ClassRombelTest extends TestCase
         $this->deleteJson('/api/master-data/classes/'.$kosong->id)->assertOk();
     }
 
+    public function test_tambah_mapel_memberi_pesan_bahasa_indonesia_dan_mapel_terpakai_tidak_bisa_dihapus(): void
+    {
+        $this->postJson('/api/master-data/subjects', ['name' => '  IPAS  '])->assertCreated()->assertJson(['name' => 'IPAS']);
+        $this->postJson('/api/master-data/subjects', ['name' => 'IPAS'])
+            ->assertUnprocessable()->assertJsonPath('errors.name.0', 'Mata pelajaran ini sudah ada di daftar.');
+
+        $mapel = \App\Models\Subject::where('name', 'IPAS')->first();
+        \App\Models\Material::create(['subject_id' => $mapel->id, 'name' => 'Ekosistem']);
+        $this->deleteJson('/api/master-data/subjects/'.$mapel->id)->assertUnprocessable();
+        $this->assertDatabaseHas('subjects', ['name' => 'IPAS']);
+
+        $kosong = \App\Models\Subject::create(['name' => 'Mapel Kosong']);
+        $this->deleteJson('/api/master-data/subjects/'.$kosong->id)->assertOk();
+    }
 }

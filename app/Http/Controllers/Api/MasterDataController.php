@@ -24,8 +24,13 @@ class MasterDataController extends Controller
 
     public function storeSubject(Request $request)
     {
+        $request->merge(['name' => trim((string) $request->name)]);
         $request->validate([
             'name' => 'required|string|unique:subjects,name|max:255'
+        ], [
+            'name.required' => 'Nama mata pelajaran wajib diisi.',
+            'name.unique' => 'Mata pelajaran ini sudah ada di daftar.',
+            'name.max' => 'Nama mata pelajaran terlalu panjang.',
         ]);
 
         $subject = Subject::create([
@@ -37,7 +42,14 @@ class MasterDataController extends Controller
 
     public function destroySubject($id)
     {
-        Subject::destroy($id);
+        $subject = Subject::findOrFail($id);
+
+        // Menghapus mapel ikut menghapus kuis & materinya (cascade), jadi hanya mapel kosong yang boleh dihapus
+        if (Quiz::where('subject_id', $id)->exists() || Material::where('subject_id', $id)->exists()) {
+            return response()->json(['message' => "Mata pelajaran {$subject->name} masih punya kuis atau materi, jadi tidak bisa dihapus."], 422);
+        }
+
+        $subject->delete();
         return response()->json(['message' => 'Mata pelajaran berhasil dihapus']);
     }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import AdminLayout from '../Layouts/AdminLayout';
 import { Book, Users, Trash2, Plus, Loader2 } from 'lucide-react';
@@ -12,6 +12,25 @@ export default function MasterData() {
     const [newSubject, setNewSubject] = useState('');
     const [newClass, setNewClass] = useState({ level: '', rombel: '' });
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // Pesan di bawah form (pengganti alert) + item baru disorot supaya terlihat berhasil
+    const [notice, setNotice] = useState({ subject: null, class: null });
+    const [highlightId, setHighlightId] = useState(null);
+    const highlightRef = useRef(null);
+
+    useEffect(() => {
+        if (highlightId && highlightRef.current) {
+            highlightRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        if (!highlightId) return;
+        const t = setTimeout(() => setHighlightId(null), 4000);
+        return () => clearTimeout(t);
+    }, [highlightId, subjects, classes]);
+
+    const errorText = (error, fallback) => {
+        if (error.response?.status === 403) return 'Hanya akun guru yang bisa menambah atau menghapus data ini.';
+        const errors = error.response?.data?.errors;
+        return errors ? Object.values(errors).flat()[0] : (error.response?.data?.message || fallback);
+    };
 
     useEffect(() => {
         fetchData();
@@ -33,12 +52,15 @@ export default function MasterData() {
         e.preventDefault();
         if (!newSubject.trim()) return;
         setIsSubmitting(true);
+        setNotice(n => ({ ...n, subject: null }));
         try {
-            await axios.post('/api/master-data/subjects', { name: newSubject });
+            const { data } = await axios.post('/api/master-data/subjects', { name: newSubject.trim() });
             setNewSubject('');
-            fetchData();
+            await fetchData();
+            setHighlightId(`s${data.id}`);
+            setNotice(n => ({ ...n, subject: { ok: true, text: `Mata pelajaran "${data.name}" berhasil ditambahkan.` } }));
         } catch (error) {
-            alert(error.response?.data?.message || 'Gagal menambahkan mata pelajaran');
+            setNotice(n => ({ ...n, subject: { ok: false, text: errorText(error, 'Gagal menambahkan mata pelajaran.') } }));
         } finally {
             setIsSubmitting(false);
         }
@@ -50,7 +72,7 @@ export default function MasterData() {
             await axios.delete(`/api/master-data/subjects/${id}`);
             fetchData();
         } catch (error) {
-            alert('Gagal menghapus data');
+            setNotice(n => ({ ...n, subject: { ok: false, text: errorText(error, 'Gagal menghapus mata pelajaran.') } }));
         }
     };
 
@@ -58,12 +80,15 @@ export default function MasterData() {
         e.preventDefault();
         if (!newClass.level || !newClass.rombel) return;
         setIsSubmitting(true);
+        setNotice(n => ({ ...n, class: null }));
         try {
-            await axios.post('/api/master-data/classes', newClass);
+            const { data } = await axios.post('/api/master-data/classes', newClass);
             setNewClass(c => ({ ...c, rombel: '' }));
-            fetchData();
+            await fetchData();
+            setHighlightId(`c${data.id}`);
+            setNotice(n => ({ ...n, class: { ok: true, text: `Kelas ${data.name} berhasil ditambahkan.` } }));
         } catch (error) {
-            alert(error.response?.data?.message || 'Gagal menambahkan kelas');
+            setNotice(n => ({ ...n, class: { ok: false, text: errorText(error, 'Gagal menambahkan kelas.') } }));
         } finally {
             setIsSubmitting(false);
         }
@@ -75,7 +100,7 @@ export default function MasterData() {
             await axios.delete(`/api/master-data/classes/${id}`);
             fetchData();
         } catch (error) {
-            alert(error.response?.data?.message || 'Gagal menghapus data');
+            setNotice(n => ({ ...n, class: { ok: false, text: errorText(error, 'Gagal menghapus kelas.') } }));
         }
     };
 
@@ -83,6 +108,10 @@ export default function MasterData() {
         .map(level => ({ level, items: classes.filter(c => classLevel(c) === level) }))
         .filter(g => g.items.length > 0);
     const otherClasses = classes.filter(c => !LEVELS.includes(classLevel(c)));
+    const Notice = ({ value }) => value ? (
+        <p role="status" className={`-mt-4 mb-4 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 border ${value.ok ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-600 border-red-100'}`}>{value.text}</p>
+    ) : null;
+    const isNew = (key) => highlightId === key;
     const selectCls = 'bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:border-[#1b6d39] focus:outline-none focus:ring-1 focus:ring-[#1b6d39] text-xs sm:text-sm font-medium';
 
     return (
@@ -116,14 +145,15 @@ export default function MasterData() {
                                 placeholder="Tambah Mapel Baru..." 
                                 className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:border-[#1b6d39] focus:outline-none focus:ring-1 focus:ring-[#1b6d39] text-xs sm:text-sm font-medium"
                             />
-                            <button disabled={isSubmitting} type="submit" className="bg-[#1b6d39] hover:bg-[#14532b] text-white px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-semibold transition-colors text-xs sm:text-sm shrink-0">
-                                <Plus size={18} /> Tambah
+                            <button disabled={isSubmitting} type="submit" className="bg-[#1b6d39] hover:bg-[#14532b] text-white px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-semibold transition-colors text-xs sm:text-sm shrink-0 disabled:opacity-60">
+                                {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />} {isSubmitting ? 'Menyimpan...' : 'Tambah'}
                             </button>
                         </form>
+                        <Notice value={notice.subject} />
 
                         <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
                             {subjects.map(subject => (
-                                <div key={subject.id} className="flex justify-between items-center p-3 hover:bg-gray-50 rounded-xl border border-gray-100 transition-colors">
+                                <div key={subject.id} ref={isNew(`s${subject.id}`) ? highlightRef : null} className={`flex justify-between items-center p-3 rounded-xl border transition-colors ${isNew(`s${subject.id}`) ? 'bg-green-50 border-green-300' : 'border-gray-100 hover:bg-gray-50'}`}>
                                     <span className="font-bold text-gray-700 text-xs sm:text-sm">{subject.name}</span>
                                     <button onClick={() => handleDeleteSubject(subject.id)} className="text-gray-400 hover:text-red-500 transition-colors p-1.5 rounded-lg hover:bg-red-50">
                                         <Trash2 size={16} />
@@ -150,10 +180,11 @@ export default function MasterData() {
                                 <option value="">-- Rombel --</option>
                                 {ROMBELS.map(r => <option key={r} value={r}>{r}</option>)}
                             </select>
-                            <button disabled={isSubmitting} type="submit" className="bg-[#F2994A] hover:bg-[#e0893d] text-white px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-semibold transition-colors text-xs sm:text-sm shrink-0">
-                                <Plus size={18} /> Tambah
+                            <button disabled={isSubmitting} type="submit" className="bg-[#F2994A] hover:bg-[#e0893d] text-white px-5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-semibold transition-colors text-xs sm:text-sm shrink-0 disabled:opacity-60">
+                                {isSubmitting ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} />} {isSubmitting ? 'Menyimpan...' : 'Tambah'}
                             </button>
                         </form>
+                        <Notice value={notice.class} />
 
                         <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
                             {[...classesByLevel, ...(otherClasses.length ? [{ level: null, items: otherClasses }] : [])].map(group => (
@@ -161,7 +192,7 @@ export default function MasterData() {
                                     <div className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">{group.level ? `Level ${group.level}` : 'Lainnya'}</div>
                                     <div className="flex flex-wrap gap-2">
                                         {group.items.map(cls => (
-                                            <div key={cls.id} className="flex items-center gap-1 pl-3 pr-1 py-1 rounded-xl border border-gray-100 hover:bg-gray-50">
+                                            <div key={cls.id} ref={isNew(`c${cls.id}`) ? highlightRef : null} className={`flex items-center gap-1 pl-3 pr-1 py-1 rounded-xl border transition-colors ${isNew(`c${cls.id}`) ? 'bg-orange-50 border-orange-300' : 'border-gray-100 hover:bg-gray-50'}`}>
                                                 <span className="font-bold text-gray-700 text-xs sm:text-sm">{cls.name}</span>
                                                 <button onClick={() => handleDeleteClass(cls.id)} aria-label={`Hapus kelas ${cls.name}`} className="text-gray-400 hover:text-red-500 transition-colors p-1.5 rounded-lg hover:bg-red-50">
                                                     <Trash2 size={14} />
