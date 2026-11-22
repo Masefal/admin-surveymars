@@ -1,13 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../Layouts/AdminLayout';
-import { Users, Loader2, BarChart2, Plus, X, Pencil, Trash2 } from 'lucide-react';
+import { Users, Loader2, BarChart2, Plus, X, Pencil, Trash2, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { NeedsAttentionNote, PASSING_PERCENT } from '../Components/MaterialPerformance';
-import { nisInput } from '../format';
+import { nisInput, classLevel } from '../format';
 import ClassPicker from '../Components/ClassPicker';
 
 const EMPTY_FORM = { name: '', nisn: '', student_class_id: '' };
+const PER_PAGE = 15;
+const CLASS_KEY = 'kelolaSiswa.kelas';
+
+const readSaved = () => { try { return localStorage.getItem(CLASS_KEY) || ''; } catch { return ''; } };
+const saveClass = (v) => { try { localStorage.setItem(CLASS_KEY, v); } catch { /* abaikan */ } };
 
 export default function StudentManagement() {
     const [students, setStudents] = useState([]);
@@ -21,6 +26,10 @@ export default function StudentManagement() {
     const [deletingId, setDeletingId] = useState(null);
 
     const [formData, setFormData] = useState(EMPTY_FORM);
+    // Tampilan per kelas: 'all' = semua kelas, selain itu id kelas
+    const [activeClass, setActiveClass] = useState(readSaved);
+    const [search, setSearch] = useState('');
+    const [page, setPage] = useState(1);
 
     const fetchData = async () => {
         setLoading(true);
@@ -57,9 +66,50 @@ export default function StudentManagement() {
         fetchData();
     }, []);
 
+    // Hanya kelas yang punya siswa, diurutkan per level lalu nama (4A, 4B, ... 4I)
+    const classTabs = useMemo(() => {
+        const counts = new Map();
+        students.forEach(s => counts.set(String(s.student_class_id), (counts.get(String(s.student_class_id)) || 0) + 1));
+        return classes
+            .filter(c => counts.has(String(c.id)))
+            .map(c => ({ id: String(c.id), name: c.name, level: Number(classLevel(c)) || 0, count: counts.get(String(c.id)) }))
+            .sort((a, b) => (a.level - b.level) || a.name.localeCompare(b.name));
+    }, [students, classes]);
+
+    // Pilihan kelas yang tersimpan tidak valid lagi (kelas kosong/dihapus) -> pakai kelas pertama
+    useEffect(() => {
+        if (loading) return;
+        if (activeClass !== 'all' && !classTabs.some(t => t.id === activeClass)) {
+            setActiveClass(classTabs[0]?.id || 'all');
+        }
+    }, [loading, classTabs, activeClass]);
+
+    const chooseClass = (id) => { setActiveClass(id); saveClass(id); setPage(1); };
+
+    const filtered = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        const qDigits = q.replace(/\D/g, '');
+        return students
+            .filter(s => activeClass === 'all' || String(s.student_class_id) === activeClass)
+            .filter(s => !q
+                || s.name.toLowerCase().includes(q)
+                || (qDigits && String(s.nisn || '').replace(/\D/g, '').includes(qDigits)))
+            .sort((a, b) => activeClass === 'all'
+                ? ((a.student_class?.name || '').localeCompare(b.student_class?.name || '') || a.name.localeCompare(b.name))
+                : a.name.localeCompare(b.name));
+    }, [students, activeClass, search]);
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+    const currentPage = Math.min(page, totalPages);
+    const pageItems = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+    const firstNo = filtered.length ? (currentPage - 1) * PER_PAGE + 1 : 0;
+    const lastNo = Math.min(currentPage * PER_PAGE, filtered.length);
+    const emptyText = search ? `Tidak ada siswa yang cocok dengan "${search}".` : 'Belum ada siswa di kelas ini.';
+
     const openAdd = () => {
         setEditingId(null);
-        setFormData(EMPTY_FORM);
+        // Tambah siswa langsung ke kelas yang sedang dibuka
+        setFormData({ ...EMPTY_FORM, student_class_id: activeClass !== 'all' ? activeClass : '' });
         setFormError('');
         setShowModal(true);
     };
@@ -172,6 +222,42 @@ export default function StudentManagement() {
                 </button>
             </div>
 
+            {!loading && students.length > 0 && (
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 mb-4 space-y-3">
+                    <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Pilih kelas">
+                        {[...classTabs, { id: 'all', name: 'Semua kelas', count: students.length }].map(t => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={activeClass === t.id}
+                                onClick={() => chooseClass(t.id)}
+                                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors ${activeClass === t.id ? 'bg-[#1b6d39] text-white border-[#1b6d39]' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                            >
+                                {t.id === 'all' ? t.name : `Kelas ${t.name}`}
+                                <span className={`ml-1.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${activeClass === t.id ? 'bg-white/20' : 'bg-gray-100 text-gray-500'}`}>{t.count}</span>
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
+                        <label className="relative flex-1 sm:max-w-xs">
+                            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                                placeholder="Cari nama atau NIS..."
+                                aria-label="Cari siswa"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-3 py-2 text-sm focus:border-[#1b6d39] focus:outline-none focus:ring-1 focus:ring-[#1b6d39]"
+                            />
+                        </label>
+                        <p className="text-xs sm:text-sm text-gray-500">
+                            {filtered.length ? `Menampilkan ${firstNo}–${lastNo} dari ${filtered.length} siswa` : '0 siswa'}
+                        </p>
+                    </div>
+                </div>
+            )}
+
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                 {loading ? (
                     <div className="flex justify-center items-center p-10">
@@ -181,7 +267,7 @@ export default function StudentManagement() {
                     <>
                     {/* Layar kecil: kartu per siswa supaya tidak perlu geser ke samping */}
                     <ul className="md:hidden divide-y divide-gray-100">
-                        {students.length > 0 ? students.map((student) => (
+                        {pageItems.length > 0 ? pageItems.map((student) => (
                             <li key={student.id} className="p-4 space-y-3">
                                 <div className="min-w-0">
                                     <div className="font-bold text-gray-900 break-words">{student.name}</div>
@@ -191,13 +277,14 @@ export default function StudentManagement() {
                                 {actionButtons(student, true)}
                             </li>
                         )) : (
-                            <li className="p-8 text-center text-gray-400 text-sm">Tidak ada data siswa ditemukan.</li>
+                            <li className="p-8 text-center text-gray-400 text-sm">{emptyText}</li>
                         )}
                     </ul>
                     <div className="hidden md:block overflow-x-auto">
                         <table className="w-full text-sm text-left text-gray-500">
                             <thead className="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-100">
                                 <tr>
+                                    <th scope="col" className="px-4 lg:px-6 py-4 whitespace-nowrap w-12">No</th>
                                     <th scope="col" className="px-4 lg:px-6 py-4 whitespace-nowrap">NIS</th>
                                     <th scope="col" className="px-4 lg:px-6 py-4 whitespace-nowrap">Nama Siswa</th>
                                     <th scope="col" className="px-4 lg:px-6 py-4 whitespace-nowrap">Kelas</th>
@@ -206,9 +293,10 @@ export default function StudentManagement() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {students.length > 0 ? (
-                                    students.map((student) => (
+                                {pageItems.length > 0 ? (
+                                    pageItems.map((student, i) => (
                                         <tr key={student.id} className="bg-white border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
+                                            <td className="px-4 lg:px-6 py-4 text-gray-400 whitespace-nowrap">{firstNo + i}</td>
                                             <td className="px-4 lg:px-6 py-4 font-medium text-gray-600 whitespace-nowrap">{student.nisn || '-'}</td>
                                             <td className="px-4 lg:px-6 py-4 font-bold text-gray-900 min-w-[140px]">{student.name}</td>
                                             <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
@@ -226,14 +314,47 @@ export default function StudentManagement() {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="5" className="px-6 py-8 text-center text-gray-400">
-                                            Tidak ada data siswa ditemukan.
+                                        <td colSpan="6" className="px-6 py-8 text-center text-gray-400">
+                                            {emptyText}
                                         </td>
                                     </tr>
                                 )}
                             </tbody>
                         </table>
                     </div>
+                    {totalPages > 1 && (
+                        <nav className="flex items-center justify-between gap-2 px-4 py-3 border-t border-gray-100" aria-label="Halaman daftar siswa">
+                            <button
+                                type="button"
+                                onClick={() => setPage(currentPage - 1)}
+                                disabled={currentPage === 1}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent"
+                            >
+                                <ChevronLeft size={16} /> <span className="hidden sm:inline">Sebelumnya</span>
+                            </button>
+                            <div className="flex items-center gap-1">
+                                {Array.from({ length: totalPages }, (_, n) => n + 1).map(n => (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        onClick={() => setPage(n)}
+                                        aria-current={n === currentPage ? 'page' : undefined}
+                                        className={`w-8 h-8 rounded-lg text-sm font-bold ${n === currentPage ? 'bg-[#1b6d39] text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+                                    >
+                                        {n}
+                                    </button>
+                                ))}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setPage(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent"
+                            >
+                                <span className="hidden sm:inline">Berikutnya</span> <ChevronRight size={16} />
+                            </button>
+                        </nav>
+                    )}
                     </>
                 )}
             </div>
