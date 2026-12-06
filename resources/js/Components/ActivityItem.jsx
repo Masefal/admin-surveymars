@@ -1,15 +1,15 @@
 import React from 'react';
 
-export default function ActivityItem({ Icon, iconBg, iconColor, title, time }) {
+// Satu baris aktivitas; titik hijau = tuntas (nilai >= KKM), oranye = di bawah KKM
+export default function ActivityItem({ passed, title, score, time }) {
     return (
-        <div className="flex gap-4">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${iconBg} ${iconColor}`}>
-                <Icon size={20} />
+        <div className="flex items-start gap-3">
+            <span className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${passed ? 'bg-[#1b6d39]' : 'bg-amber-500'}`} aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+                <p className="text-sm text-gray-900 break-words">{title}</p>
+                <p className="mt-0.5 text-xs text-gray-500">{time}</p>
             </div>
-            <div className="min-w-0">
-                <p className="text-gray-900 font-semibold text-sm mb-0.5 break-words">{title}</p>
-                <p className="text-gray-400 text-xs font-medium">{time}</p>
-            </div>
+            {score !== undefined && <span className="text-sm font-medium text-gray-900 tabular-nums">{score}</span>}
         </div>
     );
 }

@@ -6,6 +6,7 @@ import { Users, Loader2, BarChart2, Plus, X, Pencil, Trash2, Search, ChevronLeft
 import { NeedsAttentionNote, PASSING_PERCENT } from '../Components/MaterialPerformance';
 import { nisInput, classLevel } from '../format';
 import ClassPicker from '../Components/ClassPicker';
+import { RevealText } from '../motion';
 
 const EMPTY_FORM = { name: '', nisn: '', student_class_id: '' };
 const PER_PAGE = 15;
@@ -177,9 +178,9 @@ export default function StudentManagement() {
         <div className="flex items-center justify-end gap-1.5">
             <Link
                 to={`/students/${student.id}/report`}
-                className="whitespace-nowrap inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 px-3 py-1.5 rounded-lg font-bold transition-colors text-xs"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 border border-gray-200 hover:bg-gray-50 text-gray-700 px-3 h-8 rounded-lg font-medium transition-colors text-xs"
             >
-                <BarChart2 size={compact ? 14 : 16} /> {compact ? 'Rapor' : 'Lihat Rapor'}
+                {compact ? 'Rapor' : 'Lihat rapor'}
             </Link>
             <button
                 type="button"
@@ -205,25 +206,22 @@ export default function StudentManagement() {
 
     return (
         <AdminLayout>
-            <div className="mb-2 text-xs sm:text-sm font-medium text-gray-400">Manajemen / Kelola Siswa</div>
 
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-1 flex items-center gap-2">
-                        <Users className="text-[#1b6d39]" /> Kelola Siswa
-                    </h1>
-                    <p className="text-sm sm:text-base text-gray-500">Daftar siswa dan performa per materi. Materi dengan ketuntasan di bawah {PASSING_PERCENT}% ditandai perlu perhatian khusus.</p>
+                    <h1 className="text-2xl sm:text-3xl font-medium text-gray-900 mb-1"><RevealText>Kelola siswa</RevealText></h1>
+                    <p className="text-sm text-gray-500">Daftar siswa dan performa per materi. Materi dengan ketuntasan di bawah {PASSING_PERCENT}% ditandai perlu perhatian khusus.</p>
                 </div>
                 <button
                     onClick={openAdd}
-                    className="bg-[#1b6d39] hover:bg-[#14532b] text-white font-bold py-2.5 px-5 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm sm:text-base shadow-sm whitespace-nowrap shrink-0"
+                    className="bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium h-10 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors text-sm whitespace-nowrap shrink-0"
                 >
-                    <Plus size={20} /> Tambah Siswa
+                    <Plus size={16} /> Tambah siswa
                 </button>
             </div>
 
             {!loading && students.length > 0 && (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 mb-4 space-y-3">
+                <div className="bg-white rounded-xl border border-gray-200/70 p-3 sm:p-4 mb-4 space-y-3">
                     <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Pilih kelas">
                         {[...classTabs, { id: 'all', name: 'Semua kelas', count: students.length }].map(t => (
                             <button
@@ -232,10 +230,10 @@ export default function StudentManagement() {
                                 role="tab"
                                 aria-selected={activeClass === t.id}
                                 onClick={() => chooseClass(t.id)}
-                                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors ${activeClass === t.id ? 'bg-[#1b6d39] text-white border-[#1b6d39]' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                                className={`shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-colors ${activeClass === t.id ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                             >
                                 {t.id === 'all' ? t.name : `Kelas ${t.name}`}
-                                <span className={`ml-1.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${activeClass === t.id ? 'bg-white/20' : 'bg-gray-100 text-gray-500'}`}>{t.count}</span>
+                                <span className={`ml-1.5 text-xs tabular-nums ${activeClass === t.id ? 'text-white/70' : 'text-gray-400'}`}>{t.count}</span>
                             </button>
                         ))}
                     </div>
@@ -246,9 +244,9 @@ export default function StudentManagement() {
                                 type="search"
                                 value={search}
                                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                                placeholder="Cari nama atau NIS..."
+                                placeholder="Cari nama atau NIS"
                                 aria-label="Cari siswa"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-3 py-2 text-sm focus:border-[#1b6d39] focus:outline-none focus:ring-1 focus:ring-[#1b6d39]"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 focus:outline-none"
                             />
                         </label>
                         <p className="text-xs sm:text-sm text-gray-500">
@@ -258,7 +256,7 @@ export default function StudentManagement() {
                 </div>
             )}
 
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden">
                 {loading ? (
                     <div className="flex justify-center items-center p-10">
                         <Loader2 className="animate-spin text-[#1b6d39]" size={32} />
@@ -270,7 +268,7 @@ export default function StudentManagement() {
                         {pageItems.length > 0 ? pageItems.map((student) => (
                             <li key={student.id} className="p-4 space-y-3">
                                 <div className="min-w-0">
-                                    <div className="font-bold text-gray-900 break-words">{student.name}</div>
+                                    <div className="font-medium text-gray-900 break-words">{student.name}</div>
                                     <div className="text-xs text-gray-500 mt-0.5">NIS {student.nisn || '-'} · {student.student_class?.name || '-'}</div>
                                 </div>
                                 <NeedsAttentionNote items={student.needs_attention || []} hasData={(student.material_performance || []).length > 0} />
@@ -282,7 +280,7 @@ export default function StudentManagement() {
                     </ul>
                     <div className="hidden md:block overflow-x-auto">
                         <table className="w-full text-sm text-left text-gray-500">
-                            <thead className="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-100">
+                            <thead className="text-xs text-gray-700 bg-gray-50 border-b border-gray-100">
                                 <tr>
                                     <th scope="col" className="px-4 lg:px-6 py-4 whitespace-nowrap w-12">No</th>
                                     <th scope="col" className="px-4 lg:px-6 py-4 whitespace-nowrap">NIS</th>
@@ -298,7 +296,7 @@ export default function StudentManagement() {
                                         <tr key={student.id} className="bg-white border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                                             <td className="px-4 lg:px-6 py-4 text-gray-400 whitespace-nowrap">{firstNo + i}</td>
                                             <td className="px-4 lg:px-6 py-4 font-medium text-gray-600 whitespace-nowrap">{student.nisn || '-'}</td>
-                                            <td className="px-4 lg:px-6 py-4 font-bold text-gray-900 min-w-[140px]">{student.name}</td>
+                                            <td className="px-4 lg:px-6 py-4 font-medium text-gray-900 min-w-[140px]">{student.name}</td>
                                             <td className="px-4 lg:px-6 py-4 whitespace-nowrap">
                                                 <span className="bg-green-50 text-green-700 px-2.5 py-1 rounded-md text-xs font-semibold border border-green-100">
                                                     {student.student_class?.name || '-'}
@@ -339,7 +337,7 @@ export default function StudentManagement() {
                                         type="button"
                                         onClick={() => setPage(n)}
                                         aria-current={n === currentPage ? 'page' : undefined}
-                                        className={`w-8 h-8 rounded-lg text-sm font-bold ${n === currentPage ? 'bg-[#1b6d39] text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+                                        className={`w-8 h-8 rounded-lg text-sm font-medium ${n === currentPage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
                                     >
                                         {n}
                                     </button>
@@ -360,17 +358,17 @@ export default function StudentManagement() {
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex justify-center items-center p-4">
-                    <div role="dialog" aria-modal="true" className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                <div className="fixed inset-0 bg-black/50 z-50 flex justify-center items-center p-4">
+                    <div role="dialog" aria-modal="true" className="bg-white w-full max-w-md rounded-2xl shadow-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex justify-between items-center p-5 border-b border-gray-100 bg-gray-50/50">
-                            <h3 className="font-bold text-gray-900 text-lg">{editingId ? 'Ubah Data Siswa' : 'Tambah Data Siswa'}</h3>
+                            <h3 className="font-semibold text-gray-900 text-lg"><RevealText>{editingId ? 'Ubah Data Siswa' : 'Tambah Data Siswa'}</RevealText></h3>
                             <button onClick={() => setShowModal(false)} aria-label="Tutup" className="text-gray-400 hover:text-gray-600">
                                 <X size={20} />
                             </button>
                         </div>
                         <form onSubmit={handleSubmit} className="p-5 space-y-4">
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">NIS</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">NIS</label>
                                 <input
                                     type="text"
                                     inputMode="decimal"
@@ -380,12 +378,12 @@ export default function StudentManagement() {
                                     onChange={handleChange}
                                     placeholder="Contoh: 2324.01.003"
                                     required
-                                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-[#1b6d39] outline-none tracking-widest"
+                                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-[#1b6d39] outline-none"
                                 />
-                                <p className="text-[11px] text-gray-400 mt-1">NIS sekolah, angka dan titik sesuai daftar hadir.</p>
+                                <p className="text-xs text-gray-400 mt-1">NIS sekolah, angka dan titik sesuai daftar hadir.</p>
                             </div>
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">Nama Lengkap</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Nama Lengkap</label>
                                 <input
                                     type="text"
                                     name="name"
@@ -397,7 +395,7 @@ export default function StudentManagement() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-1.5">Kelas</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1.5">Kelas</label>
                                 <ClassPicker
                                     classes={classes}
                                     value={formData.student_class_id}
@@ -410,7 +408,7 @@ export default function StudentManagement() {
                                 <button
                                     type="submit"
                                     disabled={submitting}
-                                    className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-bold py-3 rounded-xl flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
+                                    className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium py-3 rounded-lg flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
                                 >
                                     {submitting ? <Loader2 className="animate-spin" size={20} /> : (editingId ? 'Simpan Perubahan' : 'Simpan Data')}
                                 </button>

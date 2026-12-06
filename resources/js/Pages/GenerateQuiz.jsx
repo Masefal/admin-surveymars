@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { Sparkles, Loader2, BookOpen, Users, FileText, Target, ListOrdered, AlertCircle, RotateCcw, Lock, AlertTriangle, Layers } from 'lucide-react';
+import { Loader2, BookOpen, Users, FileText, Target, ListOrdered, AlertCircle, RotateCcw, Lock, AlertTriangle, Layers } from 'lucide-react';
 import { PASSING_PERCENT } from '../Components/MaterialPerformance';
 import AdminLayout from '../Layouts/AdminLayout';
 import ClassPicker from '../Components/ClassPicker';
 import { classLevel } from '../format';
 import { ATTEMPT_OPTIONS } from '../attempts';
+import { RevealText } from '../motion';
 
 export default function GenerateQuiz() {
     const navigate = useNavigate();
@@ -259,11 +260,11 @@ export default function GenerateQuiz() {
         return (
             <AdminLayout>
                 <div className="min-h-[60vh] flex justify-center items-center p-6">
-                    <div className="bg-white p-8 rounded-3xl shadow-sm text-center max-w-md w-full border border-gray-100">
+                    <div className="bg-white p-8 rounded-xl text-center max-w-md w-full border border-gray-200/70">
                         <AlertCircle className="mx-auto text-orange-500 mb-4" size={48} />
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Data Anak Belum Terhubung</h2>
+                        <h2 className="text-2xl font-semibold text-gray-900 mb-2"><RevealText>Data Anak Belum Terhubung</RevealText></h2>
                         <p className="text-gray-500 mb-6">Anda harus menghubungkan data anak terlebih dahulu di menu Pantau Anak sebelum dapat membuat kuis.</p>
-                        <button onClick={() => navigate('/pantau-anak')} className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-bold py-3.5 rounded-xl transition-all">
+                        <button onClick={() => navigate('/pantau-anak')} className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium py-3.5 rounded-lg transition-colors">
                             Pergi ke Menu Pantau Anak
                         </button>
                     </div>
@@ -274,12 +275,9 @@ export default function GenerateQuiz() {
 
     return (
         <AdminLayout>
-            <div className="mb-2 text-sm font-medium text-gray-400">Manajemen / Generate Kuis AI</div>
             <div className="mb-8">
-                <h1 className="text-3xl font-extrabold text-gray-900 mb-1 flex items-center gap-2">
-                    <Sparkles className="text-[#1b6d39]" /> Generate Kuis AI
-                </h1>
-                <p className="text-gray-500">Buat soal otomatis dengan kecerdasan buatan.</p>
+                <h1 className="text-2xl sm:text-3xl font-medium text-gray-900 mb-1"><RevealText>Buat quiz</RevealText></h1>
+                <p className="text-sm text-gray-500">Gemini menyusun soal dari kisi-kisi materi yang dipilih. Hasilnya ditinjau dulu sebelum disimpan.</p>
             </div>
 
             {error && (
@@ -288,18 +286,18 @@ export default function GenerateQuiz() {
                 </div>
             )}
 
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden">
                 <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
                     {weakMaterials.length > 0 && (
                         <div role="alert" className="bg-amber-50 border border-amber-200 rounded-xl p-4 sm:p-5">
-                            <div className="flex items-center gap-2 font-bold text-amber-800 text-sm mb-1">
+                            <div className="flex items-center gap-2 font-medium text-amber-800 text-sm mb-1">
                                 <AlertTriangle size={18} /> Materi yang perlu dipersonalisasi / diremedialkan
                             </div>
                             <p className="text-xs text-amber-700 mb-3">Ketuntasan di bawah {PASSING_PERCENT}% pada kuis sebelumnya{selectedSubject ? ` (${selectedSubject.name})` : ''}.</p>
                             <ul className="space-y-1.5">
                                 {weakMaterials.map((w, i) => (
                                     <li key={i} className="text-sm text-gray-800">
-                                        <span className="font-bold">{w.material}</span>
+                                        <span className="font-medium">{w.material}</span>
                                         <span className="text-gray-500"> · {w.subject || '-'} · </span>
                                         <span className="text-gray-600">{w.students.map(st => `${st.name} (${st.percent}%)`).join(', ')}</span>
                                     </li>
@@ -311,8 +309,8 @@ export default function GenerateQuiz() {
                     {isRemedial ? (
                         <div className="bg-orange-50/60 border border-orange-200 p-5 rounded-xl">
                             <div className="flex items-center justify-between gap-3 mb-3">
-                                <label className="flex items-center gap-2 text-sm font-bold text-orange-800">
-                                    <Target size={18} /> Kuis Remedial Personal
+                                <label className="flex items-center gap-2 text-sm font-medium text-orange-800">
+                                    Kuis Remedial Personal
                                 </label>
                                 
                             </div>
@@ -323,20 +321,20 @@ export default function GenerateQuiz() {
                                     { label: 'Mata Pelajaran', value: remedial.subjectName || subjects.find(s => s.id === remedial.subjectId)?.name || '-' },
                                 ].map(item => (
                                     <div key={item.label} className="bg-white border border-orange-100 rounded-xl px-4 py-3">
-                                        <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">{item.label}</div>
-                                        <div className="font-bold text-gray-900 text-sm mt-0.5">{item.value}</div>
+                                        <div className="text-xs font-medium text-gray-400">{item.label}</div>
+                                        <div className="font-medium text-gray-900 text-sm mt-0.5">{item.value}</div>
                                     </div>
                                 ))}
                             </div>
                             <p className="text-xs text-orange-700 mt-3">
                                 Diambil dari kuis "{remedial.title}". Untuk siswa lain, kembali ke{' '}
-                                <button type="button" onClick={() => navigate(-1)} className="font-bold underline">Detail Kuis</button>.
+                                <button type="button" onClick={() => navigate(-1)} className="font-medium underline">Detail Kuis</button>.
                             </p>
                         </div>
                     ) : isParent ? (
                         <div className="bg-blue-50/50 border border-blue-100 p-5 rounded-xl">
-                            <label className="flex items-center gap-2 text-sm font-bold text-blue-800 mb-2">
-                                 <Sparkles size={20} />Kuis Personalisasi Untuk Anak Anda
+                            <label className="flex items-center gap-2 text-sm font-medium text-blue-800 mb-2">
+                                Kuis personal untuk anak Anda
                             </label>
                             {students.length > 1 ? (
                                 <select
@@ -344,7 +342,7 @@ export default function GenerateQuiz() {
                                     value={formData.target_student_id}
                                     onChange={handleChange}
                                     required
-                                    className="w-full bg-white border border-blue-200 rounded-xl px-4 py-3.5 font-bold text-blue-900 shadow-sm outline-none"
+                                    className="w-full bg-white border border-blue-200 rounded-xl px-4 py-3.5 font-medium text-blue-900 outline-none"
                                 >
                                     {students.map(s => (
                                         <option key={s.id} value={s.id}>
@@ -353,7 +351,7 @@ export default function GenerateQuiz() {
                                     ))}
                                 </select>
                             ) : (
-                                <div className="bg-white border border-blue-200 rounded-xl px-4 py-3.5 font-bold text-blue-900 shadow-sm">
+                                <div className="bg-white border border-blue-200 rounded-xl px-4 py-3.5 font-medium text-blue-900">
                                     {students[0]?.name} — {students[0]?.student_class?.name || 'Kelas Tidak Diketahui'}
                                 </div>
                             )}
@@ -362,8 +360,8 @@ export default function GenerateQuiz() {
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                                    <Users size={18} className="text-blue-500" /> Kelas
+                                <label className="block text-sm font-medium text-gray-900 mb-1.5">
+                                    Kelas
                                 </label>
                                 <ClassPicker
                                     classes={classes}
@@ -374,17 +372,17 @@ export default function GenerateQuiz() {
                             </div>
 
                             <div>
-                                <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                                    <Target size={18} className="text-blue-500" /> Target Siswa
+                                <label className="block text-sm font-medium text-gray-900 mb-1.5">
+                                    Target Siswa
                                 </label>
                                 <select
                                     name="target_student_id"
                                     value={formData.target_student_id}
                                     onChange={handleChange}
                                     disabled={!formData.class_id}
-                                    className={`w-full border-2 rounded-xl px-4 py-3 focus:border-blue-400 focus:ring-0 outline-none font-medium ${!formData.class_id ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-gray-200 bg-white text-gray-700'}`}
+                                    className={`w-full border rounded-lg px-4 py-3 focus:border-blue-400 focus:ring-0 outline-none font-medium ${!formData.class_id ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-gray-200 bg-white text-gray-700'}`}
                                 >
-                                    <option value="">-- Kuis untuk Semua Siswa --</option>
+                                    <option value="">Semua siswa di kelas</option>
                                     {filteredStudents.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                                 </select>
                             </div>
@@ -393,17 +391,17 @@ export default function GenerateQuiz() {
 
                     {!isRemedial && (
                         <div>
-                            <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                                <BookOpen size={18} className="text-green-500" /> Mata Pelajaran
+                            <label className="block text-sm font-medium text-gray-900 mb-1.5">
+                                Mata Pelajaran
                             </label>
                             <select
                                 name="subject_id"
                                 value={formData.subject_id}
                                 onChange={handleChange}
                                 required
-                                className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:border-[#1b6d39] focus:ring-0 outline-none bg-white font-medium text-gray-700"
+                                className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none bg-white font-medium text-gray-700"
                             >
-                                <option value="">-- Pilih Mata Pelajaran --</option>
+                                <option value="">Pilih mata pelajaran</option>
                                 {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                             </select>
                         </div>
@@ -411,8 +409,8 @@ export default function GenerateQuiz() {
 
                     {formData.subject_id && (subjectMaterials.length > 0 || !isParent) && (
                         <div>
-                            <label className="flex flex-wrap items-center gap-x-2 text-sm font-bold text-gray-700 mb-2">
-                                <Layers size={18} className="text-indigo-500" /> Materi Kuis {materialRequired && <span className="text-red-500">*</span>} <span className="font-medium text-gray-400">(acuan soal AI dan dasar analisis nilai per materi)</span>
+                            <label className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-gray-700 mb-2">
+                                Materi Kuis {materialRequired && <span className="text-red-500">*</span>} <span className="font-medium text-gray-400">(acuan soal AI dan dasar analisis nilai per materi)</span>
                             </label>
                             {subjectMaterials.length === 0 && !showNewMaterial && (
                                 <p className="text-xs text-gray-500 mb-2">Belum ada materi untuk mapel ini. Tambahkan supaya soal mengikuti kisi-kisi Anda.</p>
@@ -424,14 +422,14 @@ export default function GenerateQuiz() {
                                             <input type="checkbox" className="mt-0.5 accent-[#1b6d39]" checked={formData.material_ids.includes(m.id)} onChange={() => toggleMaterial(m.id)} />
                                             <span className="font-semibold text-gray-700 break-words">
                                                 {m.name}
-                                                {weakMaterialIds.has(m.id) && <span className="ml-1.5 text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded">perlu remedial</span>}
+                                                {weakMaterialIds.has(m.id) && <span className="ml-1.5 text-xs font-medium text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded">perlu remedial</span>}
                                             </span>
                                         </label>
                                         <button
                                             type="button"
                                             onClick={() => openMaterial(m)}
                                             aria-label={`${isParent ? 'Lihat' : 'Lihat atau ubah'} kisi-kisi ${m.name}`}
-                                            className="shrink-0 text-xs font-bold text-indigo-600 hover:text-indigo-800 px-1"
+                                            className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-800 px-1"
                                         >
                                             {isParent ? 'Lihat' : 'Lihat/Edit'}
                                         </button>
@@ -446,8 +444,8 @@ export default function GenerateQuiz() {
                                 // Orang tua hanya bisa membaca kisi-kisi dari guru
                                 <div className="mt-3 border-2 border-indigo-100 bg-indigo-50/40 rounded-xl p-3 sm:p-4">
                                     <div className="flex items-start justify-between gap-2 mb-2">
-                                        <div className="font-bold text-gray-900 text-sm break-words">{newMaterial.name}</div>
-                                        <button type="button" onClick={closeMaterialPanel} className="shrink-0 text-xs font-bold text-gray-500 hover:text-gray-800">Tutup</button>
+                                        <div className="font-medium text-gray-900 text-sm break-words">{newMaterial.name}</div>
+                                        <button type="button" onClick={closeMaterialPanel} className="shrink-0 text-xs font-medium text-gray-500 hover:text-gray-800">Tutup</button>
                                     </div>
                                     <pre className="whitespace-pre-wrap break-words font-sans text-xs text-gray-700 max-h-72 overflow-y-auto">{newMaterial.description || 'Guru belum menuliskan kisi-kisi untuk materi ini.'}</pre>
                                 </div>
@@ -455,7 +453,7 @@ export default function GenerateQuiz() {
 
                             {!isParent && (showNewMaterial ? (
                                 <div className="mt-3 border-2 border-dashed border-indigo-200 bg-indigo-50/40 rounded-xl p-3 sm:p-4 space-y-2">
-                                    <div className="text-xs font-bold text-indigo-700 uppercase tracking-wide">
+                                    <div className="text-xs font-medium text-indigo-700">
                                         {editingMaterialId ? 'Lihat / ubah materi' : 'Materi baru'}
                                     </div>
                                     <input
@@ -476,18 +474,18 @@ export default function GenerateQuiz() {
                                         className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm bg-white outline-none focus:border-indigo-400 resize-y"
                                     />
                                     {editingMaterialId && (
-                                        <p className="text-[11px] text-gray-500">Perubahan berlaku untuk kuis berikutnya. Soal yang sudah terbit tidak ikut berubah.</p>
+                                        <p className="text-xs text-gray-500">Perubahan berlaku untuk kuis berikutnya. Soal yang sudah terbit tidak ikut berubah.</p>
                                     )}
                                     {materialError && <p className="text-xs font-semibold text-red-600">{materialError}</p>}
                                     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                                        <button type="button" onClick={closeMaterialPanel} className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-600">Batal</button>
-                                        <button type="button" onClick={saveNewMaterial} disabled={savingMaterial} className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold disabled:opacity-50">
+                                        <button type="button" onClick={closeMaterialPanel} className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-600">Batal</button>
+                                        <button type="button" onClick={saveNewMaterial} disabled={savingMaterial} className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium disabled:opacity-50">
                                             {savingMaterial ? 'Menyimpan...' : editingMaterialId ? 'Simpan perubahan' : 'Simpan & pilih materi'}
                                         </button>
                                     </div>
                                 </div>
                             ) : (
-                                <button type="button" onClick={openNewMaterial} className="mt-2 text-sm font-bold text-indigo-600 hover:text-indigo-800">
+                                <button type="button" onClick={openNewMaterial} className="mt-2 text-sm font-medium text-indigo-600 hover:text-indigo-800">
                                     + Tambah materi baru
                                 </button>
                             ))}
@@ -495,8 +493,8 @@ export default function GenerateQuiz() {
                     )}
 
                     <div>
-                        <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                            <FileText size={18} className="text-orange-500" /> Nama Kuis
+                        <label className="block text-sm font-medium text-gray-900 mb-1.5">
+                            Nama Kuis
                         </label>
                         <input
                             type="text"
@@ -506,7 +504,7 @@ export default function GenerateQuiz() {
                             required
                             maxLength={255}
                             placeholder={materialRequired ? 'Terisi otomatis dari materi yang dipilih' : 'Contoh: Bangun Datar dan Ruang'}
-                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:border-[#1b6d39] focus:ring-0 outline-none font-medium text-gray-700"
+                            className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none font-medium text-gray-700"
                         />
                         {materialRequired && (
                             <p className="text-xs text-gray-400 mt-1.5">Otomatis mengikuti materi. Boleh diganti, misalnya "Latihan Daily Test SBdP".</p>
@@ -514,8 +512,8 @@ export default function GenerateQuiz() {
                     </div>
 
                     <div>
-                        <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                            <FileText size={18} className="text-purple-500" /> Deskripsi / Konteks untuk AI
+                        <label className="block text-sm font-medium text-gray-900 mb-1.5">
+                            Konteks tambahan
                         </label>
                         <textarea
                             name="context"
@@ -524,13 +522,13 @@ export default function GenerateQuiz() {
                             required
                             rows="3"
                             placeholder="Tuliskan konteks spesifik. Contoh: Buatkan soal cerita matematika yang berhubungan dengan kegiatan sehari-hari di pasar..."
-                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:border-[#1b6d39] focus:ring-0 outline-none font-medium text-gray-700 resize-none"
+                            className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none font-medium text-gray-700 resize-none"
                         ></textarea>
                     </div>
 
                     <div>
-                        <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                            <ListOrdered size={18} className="text-pink-500" /> Jumlah Soal
+                        <label className="block text-sm font-medium text-gray-900 mb-1.5">
+                            Jumlah Soal
                         </label>
                         <input
                             type="number"
@@ -540,19 +538,19 @@ export default function GenerateQuiz() {
                             required
                             min="1"
                             max="20"
-                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:border-[#1b6d39] focus:ring-0 outline-none font-medium text-gray-700"
+                            className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none font-medium text-gray-700"
                         />
                     </div>
 
                     <div>
-                        <label className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-2">
-                            <RotateCcw size={18} className="text-teal-500" /> Kesempatan Mengerjakan per Siswa
+                        <label className="block text-sm font-medium text-gray-900 mb-1.5">
+                            Kesempatan Mengerjakan per Siswa
                         </label>
                         <select
                             name="max_attempts"
                             value={formData.max_attempts}
                             onChange={handleChange}
-                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:border-[#1b6d39] focus:ring-0 outline-none bg-white font-medium text-gray-700"
+                            className="w-full border border-gray-200 rounded-lg px-4 py-3 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none bg-white font-medium text-gray-700"
                         >
                             {ATTEMPT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
@@ -562,12 +560,12 @@ export default function GenerateQuiz() {
                         <button
                             type="submit"
                             disabled={isGenerating || !formData.class_id || !formData.subject_id || materialMissing}
-                            className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-bold py-4 rounded-xl flex justify-center items-center gap-2 transition-all disabled:opacity-50 shadow-sm"
+                            className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium py-4 rounded-lg flex justify-center items-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
                         >
                             {isGenerating ? (
-                                <><Loader2 className="animate-spin" size={20} /> AI Sedang Merakit Kuis...</>
+                                <><Loader2 className="animate-spin" size={20} /> Menyusun soal…</>
                             ) : (
-                                <><Sparkles size={20} /> Generate Kuis Sekarang</>
+                                <>Susun soal</>
                             )}
                         </button>
                     </div>

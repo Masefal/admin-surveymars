@@ -20,14 +20,14 @@ export function NeedsAttentionNote({ items = [], hasData = true }) {
     }
     return (
         <div className="space-y-1">
-            <div className="flex items-center gap-1 text-[11px] font-bold text-red-600 uppercase tracking-wide">
+            <div className="flex items-center gap-1 text-xs font-medium text-red-600">
                 <AlertTriangle size={12} /> Perlu perhatian khusus
             </div>
             <div className="flex flex-wrap gap-1">
                 {items.map((m, i) => (
                     <span key={i} title={`${m.subject || '-'} · ${m.correct}/${m.total} soal benar`}
                         className="bg-red-50 text-red-700 border border-red-100 px-2 py-0.5 rounded-md text-xs font-semibold">
-                        {m.material} <span className="font-black">{m.percent}%</span>
+                        {m.material} <span className="font-semibold">{m.percent}%</span>
                     </span>
                 ))}
             </div>
@@ -45,17 +45,17 @@ export function MaterialPerformanceList({ items = [] }) {
             {items.map((m, i) => (
                 <li key={i} className="px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                     <div className="sm:w-1/2 min-w-0">
-                        <div className="font-bold text-gray-900 text-sm truncate">{m.material}</div>
+                        <div className="font-medium text-gray-900 text-sm truncate">{m.material}</div>
                         <div className="text-xs text-gray-400">{m.subject || '-'} · {m.correct}/{m.total} soal benar</div>
                     </div>
                     <div className="flex-1 flex items-center gap-3">
                         <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
                             <div className={`h-full ${barColor(m.percent)}`} style={{ width: `${m.percent}%` }} />
                         </div>
-                        <span className={`w-12 text-right font-black text-sm ${m.percent >= PASSING_PERCENT ? 'text-green-700' : 'text-red-600'}`}>{m.percent}%</span>
+                        <span className={`w-12 text-right font-semibold text-sm ${m.percent >= PASSING_PERCENT ? 'text-green-700' : 'text-red-600'}`}>{m.percent}%</span>
                     </div>
                     {m.needs_attention && (
-                        <span className="self-start sm:self-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-bold text-red-600 bg-red-50 border border-red-100 px-2 py-1 rounded-md">
+                        <span className="self-start sm:self-auto shrink-0 inline-flex items-center gap-1 text-xs font-medium text-red-600 bg-red-50 border border-red-100 px-2 py-1 rounded-md">
                             <AlertTriangle size={12} /> Perlu remedial
                         </span>
                     )}

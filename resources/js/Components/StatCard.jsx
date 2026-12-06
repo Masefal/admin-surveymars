@@ -1,11 +1,13 @@
 import React from 'react';
+import { RevealText } from '../motion';
 
-export default function StatCard({ title, value, subtitle, subtitleColor }) {
+// Angka saja: label, angka, dan keterangan pembandingnya
+export default function StatCard({ title, value, subtitle }) {
     return (
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm hover:shadow-md transition-shadow">
-            <h3 className="text-gray-500 font-medium text-sm mb-4">{title}</h3>
-            <div className="text-4xl font-black text-gray-900 mb-2">{value}</div>
-            <p className={`text-sm font-semibold ${subtitleColor}`}>{subtitle}</p>
+        <div className="bg-white rounded-xl border border-gray-200/70 p-5">
+            <h3 className="text-sm text-gray-500"><RevealText>{title}</RevealText></h3>
+            <div className="mt-3 text-3xl font-medium text-gray-900 tabular-nums leading-none">{value}</div>
+            {subtitle && <p className="mt-2 text-xs text-gray-500">{subtitle}</p>}
         </div>
     );
 }

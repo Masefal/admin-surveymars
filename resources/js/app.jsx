@@ -17,6 +17,8 @@ import Pengaturan from './Pages/Pengaturan';
 import StudentManagement from './Pages/StudentManagement';
 import PantauAnak from './Pages/PantauAnak';
 import StudentReport from './Pages/StudentReport';
+import { MotionRoot } from './motion';
+import 'lenis/dist/lenis.css';
 
 axios.interceptors.request.use(config => {
     const token = localStorage.getItem('token');
@@ -41,10 +43,10 @@ axios.interceptors.response.use(
 // Tautan yang salah ketik tidak lagi menampilkan layar putih
 function NotFound() {
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-[#F8F9FA]">
-            <h1 className="text-2xl font-extrabold text-gray-900">Halaman tidak ditemukan</h1>
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-[#f7f7f5]">
+            <h1 className="text-2xl font-medium text-gray-900">Halaman tidak ditemukan</h1>
             <p className="text-gray-500 text-sm max-w-sm">Periksa kembali tautan yang Anda buka. Untuk mengerjakan kuis, gunakan tautan atau kode dari guru.</p>
-            <Link to="/" className="bg-[#1b6d39] text-white font-bold px-6 py-3 rounded-xl">Kembali ke Beranda</Link>
+            <Link to="/" className="bg-[#1b6d39] hover:bg-[#14532b] text-white text-sm font-medium px-5 h-10 inline-flex items-center rounded-lg">Kembali ke beranda</Link>
         </div>
     );
 }
@@ -52,6 +54,7 @@ function NotFound() {
 function App() {
     return (
         <BrowserRouter>
+            <MotionRoot />
             <Routes>
                 <Route path="/" element={<Login />} />
                 <Route path="/dashboard" element={<Dashboard />} />

@@ -5,6 +5,7 @@ import axios from 'axios';
 import AdminLayout from '../Layouts/AdminLayout';
 import { ArrowLeft, Users, Clock, Trophy, ChevronDown, ChevronUp, CheckCircle2, XCircle, Send, BarChart3, Target, AlertTriangle, ListChecks, Edit, Trash2, Plus, X, RotateCcw, UserRound } from 'lucide-react';
 import { ATTEMPT_OPTIONS, attemptLabel } from '../attempts';
+import { RevealText } from '../motion';
 
 export default function QuizDetail() {
     const { id } = useParams();
@@ -170,8 +171,8 @@ export default function QuizDetail() {
         }
     };
 
-    if (loading) return <AdminLayout><div className="p-10 text-center text-gray-500 font-bold flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1b6d39]"></div></div></AdminLayout>;
-    if (!quiz) return <AdminLayout><div className="p-10 text-center text-gray-500 font-bold">Kuis tidak ditemukan.</div></AdminLayout>;
+    if (loading) return <AdminLayout><div className="p-10 text-center text-gray-500 font-medium flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1b6d39]"></div></div></AdminLayout>;
+    if (!quiz) return <AdminLayout><div className="p-10 text-center text-gray-500 font-medium">Kuis tidak ditemukan.</div></AdminLayout>;
 
     const results = quiz.student_results || [];
     
@@ -210,8 +211,7 @@ export default function QuizDetail() {
     return (
         <AdminLayout>
             <div className="mb-4 sm:mb-6 flex items-center gap-3 sm:gap-4">
-                <Link to="/quizzes" className="p-2 bg-white rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-600 transition-colors"><ArrowLeft size={18} /></Link>
-                <div className="text-xs sm:text-sm font-medium text-gray-400">Beranda / Detail Quiz</div>
+                <Link to="/quizzes" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors"><ArrowLeft size={16} /> Bank soal</Link>
             </div>
 
             {!quiz.approved_at && (
@@ -231,8 +231,8 @@ export default function QuizDetail() {
                         )}
                     </div>
                     {isGuru && (
-                        <button onClick={approveQuiz} disabled={approving} className="shrink-0 bg-[#1b6d39] hover:bg-[#14532b] text-white font-bold text-sm px-4 py-2 rounded-lg disabled:opacity-50">
-                            {approving ? 'Menyetujui...' : 'Setujui & Buka Kuis'}
+                        <button onClick={approveQuiz} disabled={approving} className="shrink-0 bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium text-sm px-4 py-2 rounded-lg disabled:opacity-50">
+                            {approving ? 'Menyetujui…' : 'Setujui dan buka kuis'}
                         </button>
                     )}
                 </div>
@@ -248,67 +248,66 @@ export default function QuizDetail() {
                         </span>
                     </div>
                     {quiz.can_manage && (
-                        <button onClick={toggleStatus} className="shrink-0 bg-[#1b6d39] hover:bg-[#14532b] text-white font-bold text-sm px-4 py-2 rounded-lg">
-                            Buka Kuis
+                        <button onClick={toggleStatus} className="shrink-0 bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium text-sm px-4 py-2 rounded-lg">
+                            Buka kuis
                         </button>
                     )}
                 </div>
             )}
 
-            <div className="bg-[#1b6d39] rounded-2xl p-6 sm:p-8 text-white mb-6 sm:mb-8 flex flex-col md:flex-row justify-between items-start md:items-center relative shadow-sm gap-4 sm:gap-6">
+            <div className="bg-white border border-gray-200/70 rounded-xl p-5 sm:p-6 mb-6 flex flex-col md:flex-row justify-between items-start md:items-center relative gap-4 sm:gap-6">
                 <div className="relative z-10">
-                    <span className="inline-flex items-center gap-1.5 bg-white/20 border border-white/30 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase mb-3">
-                        {quiz.target_student_id ? <UserRound size={13} /> : <Users size={13} />}
-                        {quiz.target_student_id ? 'Kuis Personal' : 'Kuis Umum'}
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs mb-3 ${quiz.target_student_id ? 'border-blue-200 text-blue-700' : 'border-gray-200 text-gray-600'}`}>
+                        {quiz.target_student_id ? 'Kuis personal' : 'Kuis umum'}
                     </span>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold mb-1.5">{quiz.title}</h1>
-                    <p className="text-green-100 text-sm sm:text-base font-medium">
-                        {quiz.subject?.name} • {quiz.student_class?.name}
+                    <h1 className="text-2xl sm:text-3xl font-medium text-gray-900 mb-1.5"><RevealText>{quiz.title}</RevealText></h1>
+                    <p className="text-gray-600 text-sm">
+                        {quiz.subject?.name} · {quiz.student_class?.name}
                     </p>
-                    <p className="text-green-50 text-xs sm:text-sm mt-1">
+                    <p className="text-gray-500 text-sm mt-1">
                         {quiz.target_student_id
                             ? <>Hanya untuk <strong>{quiz.target_student?.name}</strong>. Siswa lain tidak bisa mengerjakan kuis ini.</>
                             : <>Untuk semua siswa {quiz.student_class?.name}.</>}
                     </p>
-                    <div className="mt-2 flex items-center gap-2 text-xs sm:text-sm text-green-100 font-medium">
-                        <RotateCcw size={14} /> Kesempatan per siswa:
+                    <div className="mt-3 flex items-center gap-2 text-sm text-gray-500">
+                        Kesempatan per siswa
                         {quiz.can_manage ? (
                             <select
                                 value={quiz.max_attempts ?? ''}
                                 onChange={(e) => updateAttempts(e.target.value)}
-                                className="bg-white/15 border border-white/30 rounded-md px-2 py-0.5 font-bold text-white outline-none"
+                                className="bg-white border border-gray-200 rounded-md px-2 h-8 text-sm text-gray-900 outline-none focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15"
                             >
                                 {ATTEMPT_OPTIONS.map(o => <option key={o.value} value={o.value} className="text-gray-900">{o.label}</option>)}
                             </select>
                         ) : (
-                            <span className="font-bold text-white">{attemptLabel(quiz.max_attempts)}</span>
+                            <span className="text-gray-900">{attemptLabel(quiz.max_attempts)}</span>
                         )}
                     </div>
                 </div>
                 
-                <div className="relative z-10 flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto justify-between md:justify-end border-t border-green-700/50 pt-4 md:border-0 md:pt-0">
+                <div className="relative z-10 flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto justify-between md:justify-end border-t border-gray-100 pt-4 md:border-0 md:pt-0">
                     {/* PERBAIKAN TOMBOL: Hanya muncul jika ada siswa yang remedial */}
                     {remedialCandidates.length > 0 && (
                         <div className="relative w-full sm:w-auto">
                             <button
                                 onClick={() => remedialCandidates.length === 1 ? startRemedial(remedialCandidates[0]) : setRemedialMenuOpen(!remedialMenuOpen)}
-                                className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 transition-colors text-white px-5 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-md shrink-0 text-sm sm:text-base"
+                                className="w-full sm:w-auto bg-white border border-gray-200 hover:bg-gray-50 transition-colors text-gray-900 px-4 h-10 rounded-lg font-medium flex items-center justify-center gap-2 shrink-0 text-sm"
                             >
-                                <Target size={18} /> Generate Remedial AI
+                                Buat remedial
                                 {remedialCandidates.length > 1 && <ChevronDown size={16} />}
                             </button>
                             {remedialMenuOpen && (
-                                <div className="absolute right-0 mt-2 w-full sm:w-64 bg-white rounded-xl shadow-lg border border-gray-100 py-2 z-20 text-gray-800">
-                                    <p className="px-4 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Pilih siswa</p>
+                                <div className="absolute right-0 mt-2 w-full sm:w-64 bg-white rounded-xl border border-gray-200/70 py-2 z-20 text-gray-800">
+                                    <p className="px-4 pb-2 text-xs font-medium text-gray-400">Pilih siswa</p>
                                     {remedialCandidates.map(r => (
                                         <button
                                             key={r.student_id}
                                             onClick={() => startRemedial(r)}
-                                            className="w-full text-left px-4 py-2 text-sm font-semibold hover:bg-orange-50"
+                                            className="w-full text-left px-4 py-2 text-sm hover:bg-gray-50"
                                         >
-                                            <span className="flex justify-between gap-2">{r.student_name} <span className="text-red-600 font-black">{r.score}</span></span>
+                                            <span className="flex justify-between gap-2">{r.student_name} <span className="text-amber-700 tabular-nums">{r.score}</span></span>
                                             {weakByStudent[r.student_id]?.length > 0 && (
-                                                <span className="block text-[11px] font-medium text-red-500">
+                                                <span className="block text-xs text-gray-500">
                                                     Lemah: {weakByStudent[r.student_id].map(m => `${m.material} ${m.percent}%`).join(', ')}
                                                 </span>
                                             )}
@@ -320,9 +319,9 @@ export default function QuizDetail() {
                     )}
                     {quiz.approved_at && <button
                         onClick={() => navigate('/dibagikan', { state: { quiz: quiz } })}
-                        className="w-full sm:w-auto bg-[#F2994A] hover:bg-[#e0893d] transition-colors text-white px-5 py-3 rounded-xl font-bold flex items-center justify-center gap-2 shadow-md shrink-0 text-sm sm:text-base"
+                        className="w-full sm:w-auto bg-[#1b6d39] hover:bg-[#14532b] transition-colors text-white px-4 h-10 rounded-lg font-medium flex items-center justify-center gap-2 shrink-0 text-sm"
                     >
-                        <Send size={18} /> Bagikan
+                        <Send size={16} /> Bagikan
                     </button>}
                 </div>
             </div>
@@ -330,66 +329,63 @@ export default function QuizDetail() {
             <div className="flex gap-2 mb-6 border-b border-gray-200 pb-px overflow-x-auto">
                 <button 
                     onClick={() => setActiveTab('analitik')} 
-                    className={`px-5 py-3 font-bold text-sm sm:text-base whitespace-nowrap transition-colors flex items-center gap-2 border-b-2 ${activeTab === 'analitik' ? 'border-[#1b6d39] text-[#1b6d39]' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                    className={`px-4 py-2.5 -mb-px font-medium text-sm whitespace-nowrap transition-colors border-b-2 ${activeTab === 'analitik' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                 >
-                    <BarChart3 size={18} /> Analitik Siswa
+                    Hasil siswa
                 </button>
                 <button 
                     onClick={() => setActiveTab('soal')} 
-                    className={`px-5 py-3 font-bold text-sm sm:text-base whitespace-nowrap transition-colors flex items-center gap-2 border-b-2 ${activeTab === 'soal' ? 'border-[#1b6d39] text-[#1b6d39]' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
+                    className={`px-4 py-2.5 -mb-px font-medium text-sm whitespace-nowrap transition-colors border-b-2 ${activeTab === 'soal' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}`}
                 >
-                    <ListChecks size={18} /> Daftar Soal ({questions.length})
+                    Daftar soal <span className="text-gray-400 font-normal tabular-nums">{questions.length}</span>
                 </button>
             </div>
 
             {activeTab === 'analitik' && (
-                <div className="animate-in fade-in duration-300">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
-                            <div className="h-12 w-12 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center shrink-0"><Users size={24} /></div>
-                            <div>
-                                <div className="text-2xl font-black text-gray-900">{latestUniqueResults.length}</div>
-                                <div className="text-sm text-gray-500 font-medium">Total Siswa</div>
-                            </div>
+                <div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                        <div className="bg-white p-5 rounded-xl border border-gray-200/70">
+                            <div className="text-sm text-gray-500">Siswa mengerjakan</div>
+                            <div className="mt-3 text-3xl font-medium text-gray-900 tabular-nums leading-none">{latestUniqueResults.length}</div>
                         </div>
-                        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
-                            <div className="h-12 w-12 bg-green-50 text-green-600 rounded-full flex items-center justify-center shrink-0"><BarChart3 size={24} /></div>
-                            <div>
-                                <div className="text-2xl font-black text-gray-900">{averageScore}</div>
-                                <div className="text-sm text-gray-500 font-medium">Rata-rata Kelas</div>
-                            </div>
+                        <div className="bg-white p-5 rounded-xl border border-gray-200/70">
+                            <div className="text-sm text-gray-500">Rata-rata kelas</div>
+                            <div className="mt-3 text-3xl font-medium text-gray-900 tabular-nums leading-none">{averageScore}</div>
+                            <div className="mt-2 text-xs text-gray-500">KKM 70</div>
                         </div>
-                        <div className="bg-white p-6 rounded-2xl border border-red-100 shadow-sm flex items-center gap-4">
-                            <div className="h-12 w-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center shrink-0"><AlertTriangle size={24} /></div>
-                            <div>
-                                <div className="text-2xl font-black text-red-600">{strugglingStudents.length}</div>
-                                <div className="text-sm text-red-400 font-medium">Butuh Remedial AI</div>
-                            </div>
+                        <div className="bg-white p-5 rounded-xl border border-gray-200/70">
+                            <div className="text-sm text-gray-500">Di bawah KKM</div>
+                            <div className={`mt-3 text-3xl font-medium tabular-nums leading-none ${strugglingStudents.length ? 'text-amber-700' : 'text-gray-900'}`}>{strugglingStudents.length}</div>
+                            <div className="mt-2 text-xs text-gray-500">Bisa dibuatkan remedial</div>
                         </div>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-8">
-                        <h3 className="font-bold text-gray-900 mb-6 border-b border-gray-50 pb-4">Grafik Tingkat Pemahaman Siswa (Nilai Terakhir)</h3>
+                    <div className="bg-white rounded-xl border border-gray-200/70 p-5 sm:p-6 mb-6">
+                        <div className="flex items-baseline justify-between gap-3 mb-5">
+                            <h3 className="text-base font-medium text-gray-900"><RevealText>Nilai terakhir tiap siswa</RevealText></h3>
+                            <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><span className="h-3 w-px bg-gray-900" aria-hidden="true" /> KKM 70</span>
+                        </div>
                         {latestUniqueResults.length === 0 ? (
-                            <div className="text-center text-gray-400 py-10 font-medium text-sm">Belum ada data partisipasi siswa.</div>
+                            <div className="text-center text-gray-500 py-10 text-sm">Belum ada data partisipasi siswa.</div>
                         ) : (
-                            <div className="space-y-5">
+                            <div className="space-y-3">
                                 {latestUniqueResults.map((res, index) => (
                                     <div key={index} className="flex flex-col sm:flex-row sm:items-center gap-3">
-                                        <div className="w-full sm:w-48 text-sm font-semibold text-gray-700 truncate">
+                                        <div className="w-full sm:w-48 text-sm text-gray-700 truncate">
                                             {res.student_name}
                                         </div>
                                         <div className="flex-1 flex items-center gap-3">
-                                            <div className="w-full bg-gray-100 rounded-full h-3.5 flex overflow-hidden">
-                                                <div className={`h-full ${res.score >= 70 ? 'bg-green-500' : 'bg-red-500'}`} style={{ width: `${res.score}%` }}></div>
+                                            <div className="relative w-full bg-gray-100 rounded h-2.5">
+                                                <div className={`h-full rounded ${res.score >= 70 ? 'bg-[#1b6d39]' : 'bg-amber-500'}`} style={{ width: `${res.score}%` }}></div>
+                                                <span className="absolute -top-1 -bottom-1 left-[70%] w-px bg-gray-900" aria-hidden="true" />
                                             </div>
-                                            <span className={`text-sm font-bold w-12 text-right ${res.score >= 70 ? 'text-green-600' : 'text-red-600'}`}>{res.score}</span>
+                                            <span className="text-sm font-medium w-10 text-right tabular-nums text-gray-900">{res.score}</span>
                                             {res.score < 70 && res.student_id ? (
                                                 <button
                                                     onClick={() => startRemedial(res)}
-                                                    className="shrink-0 w-24 text-xs font-bold text-orange-600 bg-orange-50 border border-orange-100 hover:bg-orange-100 px-2.5 py-1.5 rounded-lg flex items-center justify-center gap-1"
+                                                    className="shrink-0 w-24 text-xs font-medium text-gray-700 border border-gray-200 hover:bg-gray-50 h-8 rounded-lg flex items-center justify-center"
                                                 >
-                                                    <Target size={13} /> Remedial
+                                                    Remedial
                                                 </button>
                                             ) : (
                                                 <span className="shrink-0 w-24 hidden sm:block" />
@@ -401,47 +397,44 @@ export default function QuizDetail() {
                         )}
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-10">
-                        <div className="p-4 sm:p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-50/50 gap-3">
-                            <h3 className="text-base sm:text-lg font-bold text-gray-900">Riwayat Pengerjaan Detail</h3>
+                    <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden mb-10">
+                        <div className="px-5 sm:px-6 py-4 border-b border-gray-100">
+                            <h3 className="text-base font-medium text-gray-900"><RevealText>Riwayat pengerjaan</RevealText></h3>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse min-w-[500px]">
                                 <thead>
-                                    <tr className="bg-gray-50 text-gray-500 text-xs sm:text-sm border-b border-gray-100">
-                                        <th className="p-3.5 sm:p-4 font-bold pl-4 sm:pl-6">Nama Siswa</th>
-                                        <th className="p-3.5 sm:p-4 font-bold text-center">Waktu</th>
-                                        <th className="p-3.5 sm:p-4 font-bold text-center">Benar/Salah</th>
-                                        <th className="p-3.5 sm:p-4 font-bold text-right pr-4 sm:pr-6">Skor Akhir</th>
+                                    <tr className="text-gray-500 text-xs border-b border-gray-100">
+                                        <th className="p-3.5 sm:p-4 font-medium pl-4 sm:pl-6">Nama siswa</th>
+                                        <th className="p-3.5 sm:p-4 font-medium text-center">Waktu</th>
+                                        <th className="p-3.5 sm:p-4 font-medium text-center">Benar / salah</th>
+                                        <th className="p-3.5 sm:p-4 font-medium text-right pr-4 sm:pr-6">Skor</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {results.map((result, idx) => (
                                         <React.Fragment key={idx}>
                                             <tr onClick={() => toggleRow(idx)} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors cursor-pointer group text-xs sm:text-sm">
-                                                <td className="p-3.5 sm:p-4 font-bold text-[#1b6d39] pl-4 sm:pl-6 flex items-center gap-2">
-                                                    {expandedRow === idx ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
+                                                <td className="p-3.5 sm:p-4 text-gray-900 pl-4 sm:pl-6 flex items-center gap-2">
+                                                    {expandedRow === idx ? <ChevronUp size={16} className="text-gray-400"/> : <ChevronDown size={16} className="text-gray-400"/>}
                                                     <span className="truncate max-w-[150px] sm:max-w-none">{result.student_name}</span>
                                                 </td>
-                                                <td className="p-3.5 sm:p-4 text-center font-medium text-gray-500">
-                                                    <div className="flex items-center justify-center gap-1.5">
-                                                        <Clock size={14} className="text-gray-400"/>
-                                                        {formatDuration(result.time_spent_seconds)}
-                                                    </div>
+                                                <td className="p-3.5 sm:p-4 text-center text-gray-500">
+                                                    <span className="tabular-nums">{formatDuration(result.time_spent_seconds)}</span>
                                                 </td>
-                                                <td className="p-3.5 sm:p-4 text-center font-bold">
-                                                    <span className="text-green-600">{result.correct_answers}</span><span className="text-gray-300 mx-1.5">/</span><span className="text-red-500">{result.wrong_answers}</span>
+                                                <td className="p-3.5 sm:p-4 text-center font-medium">
+                                                    <span className="tabular-nums text-gray-700">{result.correct_answers}<span className="text-gray-300 mx-1.5">/</span>{result.wrong_answers}</span>
                                                 </td>
                                                 <td className="p-3.5 sm:p-4 text-right pr-4 sm:pr-6">
-                                                    <span className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg font-black text-xs sm:text-sm shadow-xs ${result.score >= 70 ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-700 border border-red-100'}`}>
-                                                        {result.score >= 70 && <Trophy size={14} />} {result.score}
+                                                    <span className="inline-flex items-center gap-2 font-medium text-sm text-gray-900 tabular-nums">
+                                                        <span className={`h-2 w-2 rounded-full ${result.score >= 70 ? 'bg-[#1b6d39]' : 'bg-amber-500'}`} aria-hidden="true" />{result.score}
                                                     </span>
                                                 </td>
                                             </tr>
                                             {expandedRow === idx && result.answers_data && (
                                                 <tr className="bg-gray-50/50 border-b border-gray-100">
                                                     <td colSpan="4" className="p-4 sm:p-6">
-                                                        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+                                                        <div className="bg-white rounded-xl border border-gray-200 p-4">
                                                             <div className="space-y-3">
                                                                 {parseAnswers(result.answers_data).map((ans, i) => {
                                                                     const question = questions.find(q => q.id === ans.question_id);
@@ -451,9 +444,9 @@ export default function QuizDetail() {
                                                                     <div key={i} className={`p-3 rounded-lg border flex gap-3 ${ans.is_correct ? 'bg-green-50/50 border-green-100' : 'bg-red-50/50 border-red-100'}`}>
                                                                         <div className="mt-0.5 shrink-0">{ans.is_correct ? <CheckCircle2 size={18} className="text-green-600"/> : <XCircle size={18} className="text-red-500"/>}</div>
                                                                         <div className="flex-1 min-w-0">
-                                                                            <p className="font-semibold text-gray-900 text-xs sm:text-sm mb-1">{ans.question_text}</p>
-                                                                            <p className="text-xs font-medium text-gray-600">Jawaban Siswa: <span className={ans.is_correct ? 'text-green-700 font-bold' : 'text-red-600 font-bold line-through'}>{studentAnswer}</span></p>
-                                                                            {!ans.is_correct && <p className="text-xs font-bold text-[#1b6d39] mt-0.5">Kunci: {correctAnswer}</p>}
+                                                                            <p className="font-medium text-gray-900 text-sm mb-1">{ans.question_text}</p>
+                                                                            <p className="text-xs font-medium text-gray-600">Jawaban siswa: <span className={ans.is_correct ? 'text-green-700 font-medium' : 'text-red-600 font-medium line-through'}>{studentAnswer}</span></p>
+                                                                            {!ans.is_correct && <p className="text-xs font-medium text-[#1b6d39] mt-0.5">Kunci: {correctAnswer}</p>}
                                                                         </div>
                                                                     </div>
                                                                     );
@@ -465,7 +458,7 @@ export default function QuizDetail() {
                                             )}
                                         </React.Fragment>
                                     ))}
-                                    {results.length === 0 && <tr><td colSpan="4" className="p-8 text-center text-gray-400 font-medium text-sm">Belum ada siswa yang mengerjakan kuis ini.</td></tr>}
+                                    {results.length === 0 && <tr><td colSpan="4" className="p-8 text-center text-gray-500 text-sm">Belum ada siswa yang mengerjakan kuis ini.</td></tr>}
                                 </tbody>
                             </table>
                         </div>
@@ -474,31 +467,31 @@ export default function QuizDetail() {
             )}
 
             {activeTab === 'soal' && (
-                <div className="animate-in fade-in duration-300">
+                <div>
                     {quiz.can_manage && <div className="flex justify-end mb-4">
-                        <button onClick={openAddModal} className="bg-[#1b6d39] hover:bg-[#14532b] text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-sm transition-colors shadow-sm">
+                        <button onClick={openAddModal} className="bg-[#1b6d39] hover:bg-[#14532b] text-white px-4 py-2.5 rounded-lg font-medium flex items-center gap-2 text-sm transition-colors shadow-sm">
                             <Plus size={18} /> Tambah Soal Manual
                         </button>
                     </div>}
                     
                     {questions.length === 0 ? (
-                        <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-500 shadow-sm">Belum ada soal di kuis ini.</div>
+                        <div className="bg-white rounded-xl border border-gray-200/70 p-10 text-center text-gray-500">Belum ada soal di kuis ini.</div>
                     ) : (
                         <div className="space-y-4 mb-10">
                             {questions.map((q, i) => (
-                                <div key={q.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6 relative group hover:border-[#1b6d39]/50 transition-colors">
+                                <div key={q.id} className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 relative group hover:border-[#1b6d39]/50 transition-colors">
                                     {quiz.can_manage && <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button onClick={() => openEditModal(q)} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors" title="Edit Soal"><Edit size={16} /></button>
+                                        <button onClick={() => openEditModal(q)} className="p-2 bg-blue-50 text-gray-400 rounded-lg hover:bg-blue-100 transition-colors" title="Edit Soal"><Edit size={16} /></button>
                                         <button onClick={() => handleDeleteQuestion(q.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors" title="Hapus Soal"><Trash2 size={16} /></button>
                                     </div>}
-                                    <h4 className="text-base sm:text-lg font-bold text-gray-900 mb-4 pr-20">{i + 1}. {q.question_text}</h4>
+                                    <h4 className="text-base sm:text-lg font-medium text-gray-900 mb-4 pr-20">{i + 1}. {q.question_text}</h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         {q.options?.map((opt, oIdx) => (
                                             <div key={opt.id} className={`p-3 rounded-xl border-2 flex items-center gap-3 ${opt.is_correct ? 'bg-green-50/50 border-[#1b6d39]' : 'bg-gray-50 border-transparent'}`}>
                                                 <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${opt.is_correct ? 'border-[#1b6d39]' : 'border-gray-300'}`}>
                                                     {opt.is_correct && <div className="w-2.5 h-2.5 bg-[#1b6d39] rounded-full"></div>}
                                                 </div>
-                                                <span className={`text-sm font-medium ${opt.is_correct ? 'text-gray-900 font-bold' : 'text-gray-600'}`}>{String.fromCharCode(65 + oIdx)}. {opt.option_text}</span>
+                                                <span className={`text-sm font-medium ${opt.is_correct ? 'text-gray-900 font-medium' : 'text-gray-600'}`}>{String.fromCharCode(65 + oIdx)}. {opt.option_text}</span>
                                             </div>
                                         ))}
                                     </div>
@@ -510,22 +503,22 @@ export default function QuizDetail() {
             )}
 
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl relative">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200">
+                    <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-sm relative">
                         <button onClick={() => setIsModalOpen(false)} className="absolute top-6 right-6 text-gray-400 hover:text-gray-600"><X size={24} /></button>
                         
                         <div className="p-6 sm:p-8">
-                            <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 mb-6">{formMode === 'add' ? 'Tambah Soal Baru' : 'Edit Soal'}</h2>
+                            <h2 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-6"><RevealText>{formMode === 'add' ? 'Tambah Soal Baru' : 'Edit Soal'}</RevealText></h2>
                             
                             <form onSubmit={saveQuestion} className="space-y-6">
                                 {materials.length > 0 && (
                                     <div>
-                                        <label className="block text-sm font-bold text-gray-700 mb-2">Materi Soal</label>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Materi Soal</label>
                                         <select
                                             required
                                             value={formData.material_id || ''}
                                             onChange={(e) => setFormData({ ...formData, material_id: e.target.value })}
-                                            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 bg-white outline-none focus:border-[#1b6d39] text-sm"
+                                            className="w-full border border-gray-200 rounded-lg px-4 py-2.5 bg-white outline-none focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 text-sm"
                                         >
                                             <option value="">-- Pilih materi --</option>
                                             {materials.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -533,19 +526,19 @@ export default function QuizDetail() {
                                     </div>
                                 )}
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2">Pertanyaan</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Pertanyaan</label>
                                     <textarea 
                                         required
                                         rows="3"
                                         value={formData.question_text}
                                         onChange={(e) => setFormData({...formData, question_text: e.target.value})}
-                                        className="w-full border-2 border-gray-200 rounded-xl p-3 focus:border-[#1b6d39] outline-none text-gray-800 transition-colors resize-none"
+                                        className="w-full border border-gray-200 rounded-lg p-3 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none text-gray-800 transition-colors resize-none"
                                         placeholder="Tulis soal di sini..."
                                     ></textarea>
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-3">Pilihan Jawaban (Tandai yang benar)</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-3">Pilihan Jawaban (Tandai yang benar)</label>
                                     <div className="space-y-3">
                                         {formData.options.map((opt, idx) => (
                                             <div key={idx} className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-colors ${opt.is_correct ? 'border-[#1b6d39] bg-green-50/30' : 'border-gray-200 bg-white'}`}>
@@ -556,7 +549,7 @@ export default function QuizDetail() {
                                                 >
                                                     {opt.is_correct && <div className="w-3 h-3 bg-[#1b6d39] rounded-full"></div>}
                                                 </button>
-                                                <span className="font-bold text-gray-400 w-5">{String.fromCharCode(65 + idx)}.</span>
+                                                <span className="font-medium text-gray-400 w-5">{String.fromCharCode(65 + idx)}.</span>
                                                 <input 
                                                     type="text" 
                                                     required
@@ -571,8 +564,8 @@ export default function QuizDetail() {
                                 </div>
 
                                 <div className="pt-4 border-t border-gray-100 flex justify-end gap-3">
-                                    <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-bold text-gray-600 hover:bg-gray-100 transition-colors">Batal</button>
-                                    <button type="submit" disabled={isSubmitting} className="px-6 py-2.5 rounded-xl font-bold text-white bg-[#1b6d39] hover:bg-[#14532b] transition-colors disabled:opacity-50">
+                                    <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl font-medium text-gray-600 hover:bg-gray-100 transition-colors">Batal</button>
+                                    <button type="submit" disabled={isSubmitting} className="px-6 py-2.5 rounded-lg font-medium text-white bg-[#1b6d39] hover:bg-[#14532b] transition-colors disabled:opacity-50">
                                         {isSubmitting ? 'Menyimpan...' : 'Simpan Soal'}
                                     </button>
                                 </div>
