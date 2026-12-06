@@ -12,10 +12,12 @@ export default function PasswordInput({ className = '', wrapperClassName = '', .
                 type="button"
                 onClick={() => setVisible(v => !v)}
                 aria-label={visible ? 'Sembunyikan password' : 'Tampilkan password'}
+                title={visible ? 'Sembunyikan password' : 'Tampilkan password'}
                 aria-pressed={visible}
                 className="absolute inset-y-0 right-0 flex items-center px-3.5 text-gray-400 hover:text-gray-700"
             >
-                {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+                {/* Ikon menunjukkan keadaan: mata terbuka = password terlihat */}
+                {visible ? <Eye size={20} /> : <EyeOff size={20} />}
             </button>
         </div>
     );
