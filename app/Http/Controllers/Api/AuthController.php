@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -38,13 +41,36 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
+        // Batas percobaan per akun, bukan hanya per IP: 5x salah dari satu perangkat dikunci 1 menit,
+        // 20x salah dari mana pun dikunci 1 jam, supaya password tidak bisa ditebak terus-menerus.
+        $email = Str::lower(trim($request->email));
+        $limits = [
+            ['key' => 'login:'.$email.'|'.$request->ip(), 'max' => 5, 'decay' => 60],
+            ['key' => 'login-akun:'.$email, 'max' => 20, 'decay' => 3600],
+        ];
+
+        foreach ($limits as $limit) {
+            if (RateLimiter::tooManyAttempts($limit['key'], $limit['max'])) {
+                $minutes = max(1, (int) ceil(RateLimiter::availableIn($limit['key']) / 60));
+                throw ValidationException::withMessages([
+                    'email' => ["Terlalu banyak percobaan masuk. Coba lagi dalam {$minutes} menit."],
+                ])->status(429);
+            }
+        }
+
         $user = User::where('email', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            foreach ($limits as $limit) {
+                RateLimiter::hit($limit['key'], $limit['decay']);
+            }
+
             throw ValidationException::withMessages([
                 'email' => ['Email atau password salah.'],
             ]);
         }
+
+        RateLimiter::clear($limits[0]['key']);
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
@@ -76,6 +102,12 @@ class AuthController extends Controller
                 return response()->json(['error' => 'Password lama tidak sesuai'], 400);
             }
             $user->password = Hash::make($request->new_password);
+
+            // Sesi di perangkat lain ikut keluar setelah password diganti
+            $current = $user->currentAccessToken();
+            $user->tokens()
+                ->when($current instanceof PersonalAccessToken, fn ($q) => $q->whereKeyNot($current->id))
+                ->delete();
         }
 
         $user->save();

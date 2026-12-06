@@ -53,6 +53,25 @@ export default function StudentReport() {
                 </div>
             </div>
 
+            {student.parent_link_code && (
+                <div className="bg-white rounded-xl border border-gray-200/70 p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div className="text-sm font-medium text-gray-900">Akun orang tua</div>
+                        <p className="text-sm text-gray-500 mt-0.5">
+                            {student.parent
+                                ? `Sudah terhubung dengan akun ${student.parent.name}.`
+                                : 'Belum terhubung. Berikan NIS dan kode ini kepada orang tua untuk menu Pantau Anak.'}
+                        </p>
+                    </div>
+                    {!student.parent && (
+                        <div className="text-right">
+                            <div className="text-xs text-gray-500">NIS {student.nisn} · Kode orang tua</div>
+                            <div className="font-mono text-lg tracking-wider text-gray-900 select-all">{student.parent_link_code}</div>
+                        </div>
+                    )}
+                </div>
+            )}
+
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 <div className="bg-white p-5 rounded-xl border border-gray-200/70">
                     <div className="text-sm text-gray-500">Kuis dikerjakan</div>

@@ -256,16 +256,32 @@ class RoleAccessTest extends TestCase
         $this->postJson('/api/quizzes', $payload)->assertUnprocessable();
     }
 
-    public function test_menautkan_anak_butuh_nama_yang_cocok(): void
+    public function test_menautkan_anak_butuh_kode_orang_tua_dari_guru(): void
     {
         $siswaBaru = Student::create(['nisn' => '444', 'name' => 'Rina Putri', 'student_class_id' => $this->kelas1->id]);
         Sanctum::actingAs($this->ortu);
 
-        $this->postJson('/api/parent/link', ['nisn' => '444', 'name' => 'Orang Lain'])->assertNotFound();
-        $this->postJson('/api/parent/link', ['nisn' => '444', 'name' => '  rina   putri '])->assertOk();
+        // NIS dan nama yang benar saja tidak cukup
+        $this->postJson('/api/parent/link', ['nisn' => '444', 'name' => 'Rina Putri'])->assertUnprocessable();
+        $this->postJson('/api/parent/link', ['nisn' => '444', 'kode' => 'AAAA-AAAA'])->assertNotFound();
+        $this->assertNull($siswaBaru->fresh()->parent_id);
+
+        $kode = strtolower(str_replace('-', ' ', $siswaBaru->parentLinkCode()));
+        $this->postJson('/api/parent/link', ['nisn' => '444', 'kode' => $kode])->assertOk();
         $this->assertSame($this->ortu->id, $siswaBaru->fresh()->parent_id);
 
         $this->getJson('/api/parent/linked-student')->assertOk()->assertJsonCount(2, 'students');
+    }
+
+    public function test_kode_orang_tua_hanya_terlihat_oleh_guru(): void
+    {
+        Sanctum::actingAs($this->guru);
+        $this->getJson('/api/students/'.$this->temanSekelas->id.'/report')
+            ->assertOk()->assertJsonPath('student.parent_link_code', $this->temanSekelas->parentLinkCode());
+
+        Sanctum::actingAs($this->ortu);
+        $this->getJson('/api/students/'.$this->anak->id.'/report')
+            ->assertOk()->assertJsonMissingPath('student.parent_link_code');
     }
 
     public function test_portal_siswa_tidak_membocorkan_kunci_jawaban(): void

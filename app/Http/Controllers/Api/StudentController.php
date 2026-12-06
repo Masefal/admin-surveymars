@@ -103,6 +103,11 @@ class StudentController extends Controller
 
         $materials = $performance->forStudents([$student->id])[$student->id] ?? [];
 
+        if (request()->user()->isGuru()) {
+            $student->load('parent:id,name');
+            $student->setAttribute('parent_link_code', $student->parentLinkCode());
+        }
+
         return response()->json([
             'student' => $student,
             'history' => $history,
@@ -116,24 +121,25 @@ class StudentController extends Controller
         $request->merge(['nisn' => trim((string) $request->nisn)]);
         $request->validate([
             'nisn' => Student::NIS_RULE,
-            'name' => 'required|string',
-        ], Student::NIS_MESSAGES);
+            'kode' => 'required|string|max:20',
+        ], Student::NIS_MESSAGES + ['kode.required' => 'Kode orang tua wajib diisi.']);
 
         $student = Student::whereNis($request->nisn)->first();
 
-        // Pesan yang sama untuk NIS salah maupun nama tidak cocok, supaya NIS tidak bisa ditebak
-        if (! $student || ! $this->sameName($student->name, $request->name)) {
-            return response()->json(['message' => 'NIS dan nama lengkap anak tidak cocok dengan data sekolah.'], 404);
+        // Kode orang tua hanya diberikan guru, jadi orang lain tidak bisa mengaku sebagai orang tua
+        // hanya dengan mengetahui NIS dan nama anak. Pesan sama untuk NIS maupun kode yang salah.
+        if (! $student || ! $student->matchesParentLinkCode($request->kode)) {
+            return response()->json(['message' => 'NIS atau kode orang tua tidak cocok. Minta kode kepada wali kelas.'], 404);
         }
 
         if ($student->parent_id && (int) $student->parent_id !== (int) $request->user()->id) {
-            return response()->json(['message' => 'NIS ini sudah terhubung dengan akun orang tua lain. Silakan hubungi wali kelas.'], 400);
+            return response()->json(['message' => 'Anak ini sudah terhubung dengan akun orang tua lain. Silakan hubungi wali kelas.'], 400);
         }
 
         $student->parent_id = $request->user()->id;
         $student->save();
 
-        return response()->json(['message' => 'Data anak berhasil dihubungkan!', 'student' => $student]);
+        return response()->json(['message' => 'Data anak berhasil dihubungkan.', 'student' => $student]);
     }
 
     public function getLinkedStudent(Request $request, MaterialPerformance $performance)
@@ -176,10 +182,4 @@ class StudentController extends Controller
         };
     }
 
-    private function sameName(string $a, string $b): bool
-    {
-        $normalize = fn (string $s) => mb_strtolower(preg_replace('/\s+/', ' ', trim($s)));
-
-        return $normalize($a) === $normalize($b);
-    }
 }

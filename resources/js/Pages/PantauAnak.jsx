@@ -16,7 +16,7 @@ export default function PantauAnak() {
     const [isLinking, setIsLinking] = useState(false);
     const [showLinkForm, setShowLinkForm] = useState(false);
     const [nisn, setNisn] = useState('');
-    const [childName, setChildName] = useState('');
+    const [linkCode, setLinkCode] = useState('');
     const [error, setError] = useState('');
 
     const fetchLinkedStudent = async (studentId = null) => {
@@ -45,14 +45,14 @@ export default function PantauAnak() {
         setError('');
 
         try {
-            const response = await axios.post('/api/parent/link', { nisn, name: childName });
+            const response = await axios.post('/api/parent/link', { nisn, kode: linkCode });
             setNisn('');
-            setChildName('');
+            setLinkCode('');
             setShowLinkForm(false);
             setIsLinking(false);
             fetchLinkedStudent(response.data?.student?.id);
         } catch (err) {
-            setError(err.response?.data?.message || 'Gagal menghubungkan. Pastikan NIS dan nama lengkap benar.');
+            setError(err.response?.data?.message || 'Gagal menghubungkan. Pastikan NIS dan kode orang tua benar.');
             setIsLinking(false);
         }
     };
@@ -68,8 +68,8 @@ export default function PantauAnak() {
                 <input
                     type="text"
                     inputMode="decimal"
-                    pattern="[0-9]*"
-                    maxLength={10}
+                    maxLength={20}
+                    autoComplete="off"
                     value={nisn}
                     onChange={(e) => setNisn(nisInput(e.target.value))}
                     placeholder="NIS Anak, contoh 2324.01.003"
@@ -80,19 +80,21 @@ export default function PantauAnak() {
             <div className="mb-3">
                 <input
                     type="text"
-                    value={childName}
-                    onChange={(e) => setChildName(e.target.value)}
-                    placeholder="Nama Lengkap Anak (sesuai data sekolah)"
+                    value={linkCode}
+                    onChange={(e) => setLinkCode(e.target.value.toUpperCase().replace(/[^0-9A-Z-]/g, '').slice(0, 9))}
+                    placeholder="Kode orang tua, contoh K7M2-QX9P"
+                    autoComplete="off"
+                    spellCheck={false}
                     required
-                    className="w-full border border-gray-200 rounded-lg px-4 py-3.5 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none font-medium text-gray-700 text-center"
+                    className="w-full border border-gray-200 rounded-lg px-4 py-3.5 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none font-medium font-mono tracking-wider text-gray-700 text-center"
                 />
             </div>
             <p className="text-xs text-gray-400 mb-5">
-                Lupa atau tidak tahu NIS? Anda dapat hubungi Wali Kelas.
+                Kode orang tua diberikan oleh wali kelas bersama NIS anak. Belum punya? Hubungi wali kelas.
             </p>
             <button
                 type="submit"
-                disabled={isLinking || !nisn || !childName}
+                disabled={isLinking || !nisn || !linkCode}
                 className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium py-3.5 rounded-lg flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
             >
                 {isLinking ? <Loader2 className="animate-spin" size={20} /> : 'Hubungkan Sekarang'}
@@ -138,7 +140,7 @@ export default function PantauAnak() {
                     </div>
                     <h2 className="text-2xl font-semibold text-gray-900 mb-3"><RevealText>Hubungkan Data Anak</RevealText></h2>
                     <p className="text-gray-500 mb-8 max-w-md mx-auto">
-                        Anda belum menghubungkan data peserta didik ke akun Anda. Silakan masukkan NIS dan nama lengkap anak Anda untuk melihat laporan nilai.
+                        Anda belum menghubungkan data peserta didik ke akun Anda. Masukkan NIS anak dan kode orang tua dari wali kelas untuk melihat laporan nilai.
                     </p>
 
                     {linkForm}

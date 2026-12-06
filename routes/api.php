@@ -59,7 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('role:orang_tua')->group(function () {
-        Route::post('/parent/link', [StudentController::class, 'linkChild']);
+        Route::post('/parent/link', [StudentController::class, 'linkChild'])->middleware('throttle:5,1');
         Route::get('/parent/linked-student', [StudentController::class, 'getLinkedStudent']);
     });
 });

@@ -9,10 +9,15 @@ use App\Models\StudentResult;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class StudentApiController extends Controller
 {
+    private const NIS_MAX_FAILS = 5;
+
+    private const NIS_LOCK_SECONDS = 15 * 60;
+
     public function getQuizByCode($share_code)
     {
         $quiz = $this->findActiveQuiz($share_code);
@@ -70,6 +75,7 @@ class StudentApiController extends Controller
 
         return response()->json([
             'student' => $student->only(['id', 'name']),
+            'attempt_token' => $this->attemptToken($quiz, $student),
             'remaining_attempts' => $remaining,
             'completed' => false,
             'round' => $this->roundFor($quiz, $student),
@@ -264,12 +270,57 @@ class StudentApiController extends Controller
 
         $student = $quiz->eligibleStudents()->whereKey($request->student_id)->first();
 
+        // NIS salah 5x untuk satu nama: nama itu dikunci 15 menit, supaya NIS teman tidak bisa
+        // ditebak satu per satu. Dihitung per siswa, bukan per IP, karena satu kelas sering
+        // memakai jaringan sekolah yang sama.
+        $lockKey = $student ? 'nis-salah:'.$student->id : null;
+
+        // Siswa yang sudah lolos verifikasi tetap bisa mengirim jawaban walau namanya
+        // sedang dikunci karena orang lain menebak-nebak NIS-nya.
+        $verified = $student && $this->validAttemptToken($request->input('attempt_token'), $quiz, $student);
+
+        if ($lockKey && ! $verified && RateLimiter::tooManyAttempts($lockKey, self::NIS_MAX_FAILS)) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($lockKey) / 60));
+            throw ValidationException::withMessages([
+                'nisn' => ["NIS untuk nama ini sudah salah berkali-kali. Coba lagi {$minutes} menit lagi atau minta bantuan guru."],
+            ])->status(429);
+        }
+
         if (! $student || ! $student->matchesNis($request->nisn)) {
+            if ($lockKey && ! $verified) {
+                RateLimiter::hit($lockKey, self::NIS_LOCK_SECONDS);
+            }
+
             throw ValidationException::withMessages([
                 'nisn' => ['Nama dan NIS tidak cocok, atau kamu tidak terdaftar untuk kuis ini.'],
             ]);
         }
 
+        RateLimiter::clear($lockKey);
+
         return $student;
+    }
+
+    /** Token bertanda tangan untuk satu siswa di satu kuis, berlaku 6 jam sejak verifikasi. */
+    private function attemptToken(Quiz $quiz, Student $student): string
+    {
+        $expires = now()->addHours(6)->timestamp;
+
+        return $expires.'.'.$this->attemptSignature($quiz, $student, $expires);
+    }
+
+    private function validAttemptToken(mixed $token, Quiz $quiz, Student $student): bool
+    {
+        if (! is_string($token) || ! preg_match('/^(\d+)\.([0-9a-f]{64})$/', $token, $m)) {
+            return false;
+        }
+
+        return (int) $m[1] >= now()->timestamp
+            && hash_equals($this->attemptSignature($quiz, $student, (int) $m[1]), $m[2]);
+    }
+
+    private function attemptSignature(Quiz $quiz, Student $student, int $expires): string
+    {
+        return hash_hmac('sha256', "kuis:{$quiz->id}|siswa:{$student->id}|{$expires}", (string) config('app.key'));
     }
 }

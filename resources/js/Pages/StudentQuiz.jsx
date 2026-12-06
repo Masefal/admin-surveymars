@@ -13,6 +13,7 @@ export default function StudentQuiz() {
     const studentId = location.state?.studentId || null;
     const studentName = location.state?.studentName || '';
     const nisn = location.state?.nisn || '';
+    const attemptToken = location.state?.attemptToken || null;
     const round = location.state?.round || 1;
     const totalQuestions = location.state?.totalQuestions || quiz?.questions?.length || 0;
 
@@ -56,6 +57,7 @@ export default function StudentQuiz() {
         const payload = {
             student_id: studentId,
             nisn,
+            attempt_token: attemptToken,
             time_spent_seconds: timeSpent > 0 ? timeSpent : 0,
             answers: quiz.questions.map(q => ({ question_id: q.id, option_id: answers[q.id] || null }))
         };

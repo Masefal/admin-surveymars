@@ -13,7 +13,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // Header X-Forwarded-For hanya dipercaya dari proxy yang disebut di .env (mis. ngrok saat
+        // pengembangan: TRUSTED_PROXIES=*). Di hosting tanpa proxy dibiarkan kosong, supaya IP
+        // pengunjung tidak bisa dipalsukan untuk melewati batas percobaan login.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+        // API tanpa login dibalas 401 JSON, bukan dialihkan ke halaman login
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/login');
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);

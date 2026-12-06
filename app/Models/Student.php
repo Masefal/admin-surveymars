@@ -46,6 +46,30 @@ class Student extends Model
         return $given !== '' && $given === self::normalizeNis($this->nisn);
     }
 
+    /**
+     * Kode penautan untuk orang tua, dibagikan guru (mis. lewat rapor). Diturunkan dari APP_KEY,
+     * jadi tidak perlu disimpan di database dan tidak bisa ditebak dari NIS atau nama.
+     */
+    public function parentLinkCode(): string
+    {
+        $alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+        $hash = hash_hmac('sha256', 'kode-orang-tua:'.$this->id, (string) config('app.key'), true);
+
+        $code = '';
+        for ($i = 0; $i < 8; $i++) {
+            $code .= $alphabet[ord($hash[$i]) % 32];
+        }
+
+        return substr($code, 0, 4).'-'.substr($code, 4);
+    }
+
+    public function matchesParentLinkCode(?string $code): bool
+    {
+        $given = strtoupper(preg_replace('/[^0-9A-Za-z]/', '', (string) $code));
+
+        return strlen($given) === 8 && hash_equals(str_replace('-', '', $this->parentLinkCode()), $given);
+    }
+
     public function studentClass()
     {
         return $this->belongsTo(StudentClass::class, 'student_class_id');

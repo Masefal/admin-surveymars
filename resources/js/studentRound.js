@@ -18,6 +18,8 @@ export async function startRound({ quizCode, quiz, studentId, nisn, navigate }) 
             studentId: data.student.id,
             studentName: data.student.name,
             nisn,
+            // Bukti sudah lolos verifikasi, supaya kiriman jawaban tidak terhalang kunci NIS
+            attemptToken: data.attempt_token,
             round: data.round,
             totalQuestions: data.total_questions,
         },

@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Token login berlaku 14 hari, setelah itu guru/orang tua perlu masuk lagi
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 14),
 
     /*
     |--------------------------------------------------------------------------
