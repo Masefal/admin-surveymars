@@ -243,8 +243,8 @@ export default function QuizDetail() {
                     <div className="flex items-start gap-2 text-sm text-amber-800">
                         <AlertTriangle size={18} className="shrink-0 mt-0.5" />
                         <span>
-                            <strong>{quiz.status === 'draft' ? 'Kuis masih draf.' : 'Kuis sudah ditutup.'}</strong>{' '}
-                            Siswa belum bisa mengerjakan. {quiz.status === 'draft' && quiz.can_manage ? 'Tinjau daftar soal dulu, lalu buka kuis sebelum tautannya dibagikan.' : ''}
+                            <strong>{quiz.status === 'draft' ? 'Kuis belum dibuka.' : 'Kuis sudah ditutup.'}</strong>{' '}
+                            {quiz.status === 'draft' ? 'Siswa belum bisa mengerjakan.' : 'Siswa tidak bisa mengerjakan lagi, nilai yang sudah masuk tetap tersimpan.'} {quiz.status === 'draft' && quiz.can_manage ? 'Tinjau daftar soal dulu, lalu buka kuis sebelum tautannya dibagikan.' : ''}
                         </span>
                     </div>
                     {quiz.can_manage && (
@@ -258,7 +258,7 @@ export default function QuizDetail() {
             <div className="bg-white border border-gray-200/70 rounded-xl p-5 sm:p-6 mb-6 flex flex-col md:flex-row justify-between items-start md:items-center relative gap-4 sm:gap-6">
                 <div className="relative z-10">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs mb-3 ${quiz.target_student_id ? 'border-blue-200 text-blue-700' : 'border-gray-200 text-gray-600'}`}>
-                        {quiz.target_student_id ? 'Kuis personal' : 'Kuis umum'}
+                        {quiz.target_student_id ? 'Kuis personal' : 'Kuis kelas'}
                     </span>
                     <h1 className="text-2xl sm:text-3xl font-medium text-gray-900 mb-1.5"><RevealText>{quiz.title}</RevealText></h1>
                     <p className="text-gray-600 text-sm">

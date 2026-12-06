@@ -251,7 +251,7 @@ export default function PantauAnak() {
                                             <tr key={result.id} className="bg-white border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                                                 <td className="px-6 py-4 font-medium text-gray-900">
                                                     <span className="block">{result.quiz?.title || 'Kuis tidak diketahui'}</span>
-                                                    <span className="text-xs text-gray-400 font-medium">{result.quiz?.subject?.name || 'Umum'}{result.rounds > 1 ? ` · ${result.rounds} ronde` : ''}</span>
+                                                    <span className="text-xs text-gray-400 font-medium">{result.quiz?.subject?.name || 'Tanpa mapel'}{result.rounds > 1 ? ` · ${result.rounds} ronde` : ''}</span>
                                                 </td>
                                                 <td className="px-6 py-4 text-center">
                                                     <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full font-semibold ${result.score >= 70 ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-700 border border-red-100'}`}>

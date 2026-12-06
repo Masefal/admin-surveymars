@@ -4,19 +4,14 @@ import { Link } from 'react-router-dom';
 import AdminLayout from '../Layouts/AdminLayout';
 import { Search, Plus, ChevronRight } from 'lucide-react';
 import { RevealText } from '../motion';
+import { QUIZ_STATUS, quizStatusKey, toggleLabel, toggleHint } from '../quizStatus';
 
 // Tanggal dibuat dalam zona waktu perangkat, contoh "6 Des 2026" (tooltip: "6 Des 2026, 10.15")
 const formatDate = (iso) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 const formatDateTime = (iso) => new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-// Urutan tampil: yang butuh tindakan guru di atas, yang selesai di bawah
-const STATUS = {
-    menunggu: { label: 'Menunggu persetujuan', color: 'text-blue-700', order: 0 },
-    aktif: { label: 'Aktif', color: 'text-[#1b6d39]', order: 1 },
-    draf: { label: 'Draf', color: 'text-gray-500', order: 2 },
-    selesai: { label: 'Selesai', color: 'text-gray-400', order: 3 },
-};
-const statusKey = (q) => !q.approved_at ? 'menunggu' : q.status === 'active' ? 'aktif' : q.status === 'draft' ? 'draf' : 'selesai';
+const STATUS = QUIZ_STATUS;
+const statusKey = quizStatusKey;
 const PAGE_SIZE = 20;
 
 export default function Quizzes() {
@@ -33,16 +28,16 @@ export default function Quizzes() {
     const typeQuizzes = (tab === 'umum' ? umumQuizzes : personalQuizzes)
         .filter(q => !subjectFilter || String(q.subject_id) === subjectFilter);
     const tabs = [
-        { key: 'umum', label: 'Kuis umum', hint: 'untuk satu kelas', count: umumQuizzes.length },
-        { key: 'personal', label: 'Kuis personal', hint: 'untuk satu siswa', count: personalQuizzes.length },
+        { key: 'umum', label: 'Kuis kelas', hint: 'Dikerjakan semua siswa di satu kelas, misalnya daily test atau latihan PSAS.', count: umumQuizzes.length },
+        { key: 'personal', label: 'Kuis personal', hint: 'Hanya untuk satu siswa: remedial dari guru atau latihan buatan orang tua. Siswa lain tidak bisa membukanya.', count: personalQuizzes.length },
     ];
     const statusTabs = [
-        { key: 'berjalan', label: 'Berjalan', count: typeQuizzes.filter(q => statusKey(q) !== 'selesai').length },
-        { key: 'selesai', label: 'Selesai', count: typeQuizzes.filter(q => statusKey(q) === 'selesai').length },
+        { key: 'berjalan', label: 'Belum ditutup', count: typeQuizzes.filter(q => statusKey(q) !== 'ditutup').length },
+        { key: 'ditutup', label: 'Ditutup', count: typeQuizzes.filter(q => statusKey(q) === 'ditutup').length },
         { key: 'semua', label: 'Semua', count: typeQuizzes.length },
     ];
     const shownQuizzes = typeQuizzes
-        .filter(q => statusFilter === 'semua' || (statusFilter === 'selesai') === (statusKey(q) === 'selesai'))
+        .filter(q => statusFilter === 'semua' || (statusFilter === 'ditutup') === (statusKey(q) === 'ditutup'))
         .sort((a, b) => (STATUS[statusKey(a)].order - STATUS[statusKey(b)].order) || (new Date(b.created_at) - new Date(a.created_at)));
     const subjects = [...new Map(quizzes.filter(q => q.subject).map(q => [String(q.subject_id), q.subject.name])).entries()]
         .sort((a, b) => a[1].localeCompare(b[1]));
@@ -68,8 +63,10 @@ export default function Quizzes() {
     }, [search]);
 
     const toggleStatus = async (id, currentStatus) => {
-        const action = currentStatus === 'active' ? 'menutup' : 'mengaktifkan kembali';
-        if (!confirm(`Yakin ingin ${action} kuis ini?`)) return;
+        const message = currentStatus === 'active'
+            ? 'Tutup kuis ini? Siswa tidak bisa mengerjakan lagi. Nilai yang sudah masuk tetap tersimpan.'
+            : 'Buka kuis ini? Siswa bisa mulai mengerjakan lewat tautan atau kode.';
+        if (!confirm(message)) return;
         
         try {
             await axios.put(`/api/quizzes/${id}/status`);
@@ -95,7 +92,7 @@ export default function Quizzes() {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-6">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-medium text-gray-900 mb-1"><RevealText>Bank soal</RevealText></h1>
-                    <p className="text-sm text-gray-500">Kuis yang masih berjalan ada di atas. Kuis yang sudah ditutup pindah ke Selesai.</p>
+                    <p className="text-sm text-gray-500">Semua kuis yang pernah dibuat, beserta kode untuk siswa.</p>
                 </div>
                 <Link to="/generate" className="bg-[#1b6d39] text-white px-4 h-10 rounded-lg font-medium flex items-center gap-2 hover:bg-[#14532b] transition-colors shrink-0 text-sm">
                     <Plus size={16} /> Buat quiz
@@ -111,12 +108,13 @@ export default function Quizzes() {
                     >
                         {t.label}
                         <span className="text-xs text-gray-400 tabular-nums">{t.count}</span>
-                        <span className="hidden sm:inline text-xs font-normal text-gray-400">· {t.hint}</span>
                     </button>
                 ))}
             </div>
 
-            <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
+            <p className="text-sm text-gray-500 mb-4">{tabs.find(t => t.key === tab).hint}</p>
+
+            <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-3">
                 <div className="inline-flex p-1 rounded-lg bg-gray-100 self-start" role="tablist" aria-label="Status kuis">
                     {statusTabs.map(t => (
                         <button
@@ -153,6 +151,20 @@ export default function Quizzes() {
                 </div>
             </div>
 
+            <details className="mb-4 group">
+                <summary className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-800 cursor-pointer select-none list-none">
+                    Arti status kuis <span className="transition-transform group-open:rotate-90">›</span>
+                </summary>
+                <dl className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2 text-xs bg-white border border-gray-200/70 rounded-lg p-3">
+                    {Object.values(STATUS).map(st => (
+                        <div key={st.label} className="flex gap-2">
+                            <dt className={`inline-flex items-center gap-1.5 shrink-0 w-40 ${st.color}`}><span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />{st.label}</dt>
+                            <dd className="text-gray-500">{st.hint}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </details>
+
             {loading ? (
                 <div className="flex justify-center items-center h-40">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1b6d39]"></div>
@@ -160,10 +172,10 @@ export default function Quizzes() {
             ) : shownQuizzes.length === 0 ? (
                 <div className="bg-white rounded-xl border border-gray-200/70 p-10 text-center">
                     <h3 className="text-base font-medium text-gray-900 mb-1">
-                        {statusFilter === 'selesai' ? 'Belum ada kuis yang selesai' : statusFilter === 'berjalan' ? 'Tidak ada kuis yang berjalan' : 'Belum ada kuis'}
+                        {statusFilter === 'ditutup' ? 'Belum ada kuis yang ditutup' : statusFilter === 'berjalan' ? 'Tidak ada kuis yang belum ditutup' : 'Belum ada kuis'}
                     </h3>
                     <p className="text-gray-500 text-sm">
-                        {search || subjectFilter ? 'Tidak ada kuis yang cocok dengan pencarian atau filter mapel.' : tab === 'umum' ? 'Kuis untuk satu kelas akan muncul di sini.' : 'Kuis remedial untuk satu siswa akan muncul di sini.'}
+                        {search || subjectFilter ? 'Tidak ada kuis yang cocok dengan pencarian atau filter mapel.' : tab === 'umum' ? 'Kuis untuk satu kelas akan muncul di sini.' : 'Kuis untuk satu siswa akan muncul di sini.'}
                     </p>
                 </div>
             ) : (
@@ -177,13 +189,13 @@ export default function Quizzes() {
                             return (
                                 <li key={quiz.id} className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_170px_90px_90px_150px] gap-x-4 gap-y-2 items-center px-5 py-3.5 hover:bg-gray-50/70 transition-colors">
                                     <Link to={`/quiz/${quiz.id}`} className="min-w-0 group">
-                                        <div className={`text-sm font-medium truncate group-hover:underline ${statusKey(quiz) === 'selesai' ? 'text-gray-500' : 'text-gray-900'}`}>{quiz.title}</div>
+                                        <div className={`text-sm font-medium truncate group-hover:underline ${statusKey(quiz) === 'ditutup' ? 'text-gray-500' : 'text-gray-900'}`}>{quiz.title}</div>
                                         <div className="mt-0.5 text-xs text-gray-500 truncate" title={quiz.created_at ? `Dibuat ${formatDateTime(quiz.created_at)}` : undefined}>
-                                            {quiz.subject?.name || 'Umum'} · {quiz.target_student ? quiz.target_student.name : (quiz.student_class?.name || '-')}
+                                            {quiz.subject?.name || 'Tanpa mapel'} · {quiz.target_student ? quiz.target_student.name : (quiz.student_class?.name || '-')}
                                             {quiz.created_at && <> · {formatDate(quiz.created_at)}</>}
                                         </div>
                                     </Link>
-                                    <span className={`inline-flex items-center gap-1.5 text-xs justify-self-end md:justify-self-start ${st.color}`}>
+                                    <span title={st.hint} className={`inline-flex items-center gap-1.5 text-xs justify-self-end md:justify-self-start ${st.color}`}>
                                         <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />{st.label}
                                     </span>
                                     <span className="hidden md:block font-mono text-sm text-gray-700 tracking-wider">{quiz.share_code}</span>
@@ -192,8 +204,8 @@ export default function Quizzes() {
                                         <span className="md:hidden font-mono text-xs text-gray-500 tracking-wider">{quiz.share_code} · {quiz.student_results_count || 0} pengerjaan</span>
                                         <div className="flex items-center gap-1">
                                             {quiz.can_manage && quiz.approved_at && (
-                                                <button onClick={() => toggleStatus(quiz.id, quiz.status)} className="px-2.5 h-8 rounded-md text-xs text-gray-700 hover:bg-gray-100 transition-colors">
-                                                    {quiz.status === 'active' ? 'Tutup' : 'Buka'}
+                                                <button onClick={() => toggleStatus(quiz.id, quiz.status)} title={toggleHint(quiz)} className="px-2.5 h-8 rounded-md text-xs text-gray-700 hover:bg-gray-100 transition-colors">
+                                                    {toggleLabel(quiz)}
                                                 </button>
                                             )}
                                             {quiz.can_manage && (

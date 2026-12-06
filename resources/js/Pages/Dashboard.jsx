@@ -9,6 +9,7 @@ import { formatDuration, latestPerQuiz } from '../format';
 import QuizRow from '../Components/QuizRow';
 import ActivityItem from '../Components/ActivityItem';
 import { RevealText } from '../motion';
+import { quizStatus } from '../quizStatus';
 
 // "baru saja", "5 menit lalu", "3 jam lalu", lalu tanggal
 const timeAgo = (value) => {
@@ -74,10 +75,9 @@ export default function Dashboard() {
         fetchDashboardData();
     }, [isParent]);
 
-    const getStatusStyle = (status) => {
-        if (status === 'active') return { text: 'text-[#1b6d39]', label: 'Aktif' };
-        if (status === 'finished') return { text: 'text-gray-500', label: 'Selesai' };
-        return { text: 'text-gray-400', label: 'Draf' };
+    const getStatusStyle = (quiz) => {
+        const st = quizStatus(quiz);
+        return { text: st.color, label: st.label };
     };
 
     if (loading) {
@@ -186,7 +186,7 @@ export default function Dashboard() {
                                             <div className="min-w-0">
                                                 <div className="font-medium text-gray-900 text-sm truncate">{result.quiz?.title || 'Kuis'}</div>
                                                 <div className="text-xs text-gray-400">
-                                                    {result.quiz?.subject?.name || 'Umum'} · {new Date(result.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} · {formatDuration(result.time_spent_seconds)}
+                                                    {result.quiz?.subject?.name || 'Tanpa mapel'} · {new Date(result.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} · {formatDuration(result.time_spent_seconds)}
                                                 </div>
                                             </div>
                                             <span className="shrink-0 inline-flex items-center gap-2 text-sm font-medium text-gray-900 tabular-nums">
@@ -252,8 +252,8 @@ export default function Dashboard() {
 
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <StatCard title="Quiz aktif" value={stats.active_quiz} subtitle="Bisa dikerjakan siswa" />
-                <StatCard title="Total quiz" value={stats.total_quiz} subtitle="Termasuk draf dan selesai" />
+                <StatCard title="Quiz dibuka" value={stats.active_quiz} subtitle="Siswa bisa mengerjakan sekarang" />
+                <StatCard title="Total quiz" value={stats.total_quiz} subtitle="Termasuk yang sudah ditutup" />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -267,7 +267,7 @@ export default function Dashboard() {
 
                     <div className="divide-y divide-gray-100">
                         {recentQuizzes.map((quiz) => {
-                            const style = getStatusStyle(quiz.status);
+                            const style = getStatusStyle(quiz);
                             return (
                                 <QuizRow key={quiz.id} id={quiz.id} title={quiz.title} kelas={quiz.student_class?.name || '-'} status={style.label} statusColor={style.text} peserta={`${quiz.student_results_count || 0} peserta`} />
                             );

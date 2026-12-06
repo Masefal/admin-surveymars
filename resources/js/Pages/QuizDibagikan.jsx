@@ -4,6 +4,7 @@ import AdminLayout from '../Layouts/AdminLayout';
 import { MessageCircle, QrCode, Link as LinkIcon, Check } from 'lucide-react';
 import QrShareModal from '../Components/QrShareModal';
 import { RevealText } from '../motion';
+import { quizStatus } from '../quizStatus';
 
 export default function QuizDibagikan() {
     const location = useLocation();
@@ -54,7 +55,7 @@ export default function QuizDibagikan() {
                 <div className="min-w-0">
                     <span className={`inline-flex items-center gap-1.5 text-sm ${quiz?.status === 'active' && quiz?.approved_at ? 'text-[#1b6d39]' : 'text-gray-500'}`}>
                         <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
-                        {quiz && !quiz.approved_at ? 'Menunggu persetujuan guru' : quiz?.status === 'active' ? 'Aktif, siswa bisa mengerjakan' : 'Ditutup'}
+                        {quizStatus(quiz).label}. {quizStatus(quiz).hint}
                     </span>
                     <h2 className="mt-4 text-base font-medium text-gray-900">Tautan untuk siswa</h2>
                     <p className="mt-1 text-sm text-gray-500">Siswa tidak perlu akun. Buka tautan, pilih nama, isi NIS, lalu mulai.</p>
