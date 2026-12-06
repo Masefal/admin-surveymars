@@ -9,11 +9,23 @@ import { formatDuration, latestPerQuiz } from '../format';
 import QuizRow from '../Components/QuizRow';
 import ActivityItem from '../Components/ActivityItem';
 
+// "baru saja", "5 menit lalu", "3 jam lalu", lalu tanggal
+const timeAgo = (value) => {
+    const date = new Date(value);
+    const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+    if (minutes < 1) return 'Baru saja';
+    if (minutes < 60) return `${minutes} menit lalu`;
+    if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} jam lalu`;
+    if (minutes < 60 * 24 * 7) return `${Math.floor(minutes / 1440)} hari lalu`;
+    return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
 export default function Dashboard() {
     const navigate = useNavigate();
     const [stats, setStats] = useState({ total_quiz: 0, active_quiz: 0 });
     const [recentQuizzes, setRecentQuizzes] = useState([]);
     const [pendingApprovals, setPendingApprovals] = useState([]);
+    const [activities, setActivities] = useState([]);
     const [linkedStudent, setLinkedStudent] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -50,6 +62,7 @@ export default function Dashboard() {
                     });
                     setRecentQuizzes(response.data.recent_quizzes);
                     setPendingApprovals(response.data.pending_approvals || []);
+                    setActivities(response.data.recent_activities || []);
                 }
             } catch (error) {
                 console.error(error);
@@ -282,8 +295,22 @@ export default function Dashboard() {
 
                 <div className="bg-white rounded-2xl border border-gray-100 p-5 sm:p-6 shadow-sm">
                     <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-6">Aktivitas terbaru</h3>
-                    <div className="space-y-6">
-                        <ActivityItem Icon={CheckCircle2} iconBg="bg-green-50" iconColor="text-green-600" title="Sistem Siap Digunakan" time="Hari ini" />
+                    <div className="space-y-5">
+                        {activities.map((a) => {
+                            const lulus = a.score >= 70;
+                            return (
+                                <Link key={a.id} to={`/quiz/${a.quiz_id}`} className="block rounded-xl -m-2 p-2 hover:bg-gray-50 transition-colors">
+                                    <ActivityItem
+                                        Icon={lulus ? CheckCircle2 : AlertCircle}
+                                        iconBg={lulus ? 'bg-green-50' : 'bg-orange-50'}
+                                        iconColor={lulus ? 'text-green-600' : 'text-orange-500'}
+                                        title={`${a.student_name} menyelesaikan ${a.quiz_title || 'kuis'} · nilai ${a.score}`}
+                                        time={timeAgo(a.created_at)}
+                                    />
+                                </Link>
+                            );
+                        })}
+                        {activities.length === 0 && <div className="text-center py-8 text-gray-500 text-sm font-medium">Belum ada siswa yang mengerjakan kuis.</div>}
                     </div>
                 </div>
             </div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
+use App\Models\StudentResult;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +27,22 @@ class DashboardController extends Controller
             ->latest()
             ->get(['id', 'title', 'user_id', 'target_student_id', 'subject_id', 'created_at']);
 
+        // Aktivitas terbaru: siswa yang baru selesai mengerjakan kuis
+        $recentActivities = StudentResult::with('quiz:id,title')
+            ->latest()
+            ->take(6)
+            ->get(['id', 'quiz_id', 'student_name', 'score', 'created_at'])
+            ->map(fn ($r) => [
+                'id' => $r->id,
+                'quiz_id' => $r->quiz_id,
+                'student_name' => $r->student_name,
+                'quiz_title' => $r->quiz?->title,
+                'score' => $r->score,
+                'created_at' => $r->created_at,
+            ]);
+
         return response()->json([
+            'recent_activities' => $recentActivities,
             'pending_approvals' => $pendingApprovals,
             'total_quiz' => $totalQuiz,
             'active_quiz' => $activeQuiz,
