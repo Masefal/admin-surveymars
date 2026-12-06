@@ -113,7 +113,9 @@ export default function AdminLayout({ children }) {
 
                 <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
                     {menus.map((menu, index) => {
-                        const isActive = location.pathname.startsWith(menu.path) || (menu.path === '/generate' && location.pathname.startsWith('/review'));
+                        // Halaman turunan ikut menandai menu induknya
+                        const parents = { '/generate': ['/review'], '/quizzes': ['/quiz/', '/dibagikan'], '/kelola-siswa': ['/students/'] };
+                        const isActive = location.pathname.startsWith(menu.path) || (parents[menu.path] || []).some(p => location.pathname.startsWith(p));
                         return (
                             <Link 
                                 key={index} 

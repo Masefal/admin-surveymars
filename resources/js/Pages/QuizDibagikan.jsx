@@ -15,22 +15,7 @@ export default function QuizDibagikan() {
     const userName = user.name || 'Admin';
     const initial = userName.charAt(0).toUpperCase();
 
-    const shareUrl = quiz ? `${window.location.origin}/q/${quiz.share_code}` : `${window.location.origin}/q/UNKNOWN`;
-
-    const getSubjectImage = (mapel) => {
-        const m = mapel?.toLowerCase() || ''
-        if (m.includes('matematika') || m.includes('mtk')) return 'https://images.unsplash.com/photo-1509228468518-180dd4864904?q=80&w=400&auto=format&fit=crop';
-        if (m.includes('alam') || m.includes('ipa') || m.includes('sains')) return 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?q=80&w=400&auto=format&fit=crop';
-        if (m.includes('sosial') || m.includes('ips') || m.includes('sejarah')) return 'https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=400&auto=format&fit=crop';
-        if (m.includes('pancasila') || m.includes('pkn') || m.includes('kewarganegaraan')) return 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?q=80&w=400&auto=format&fit=crop';
-        if (m.includes('bahasa') || m.includes('inggris') || m.includes('indonesia')) return 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=400&auto=format&fit=crop';
-        if (m.includes('agama') || m.includes('pai')) return 'https://images.unsplash.com/photo-1609599006353-e629aaab315d?q=80&w=400&auto=format&fit=crop';
-        if (m.includes('olahraga') || m.includes('pjok') || m.includes('jasmani')) return 'https://images.unsplash.com/photo-1461896836934-ffe1c749214e?q=80&w=400&auto=format&fit=crop';
-        if (m.includes('seni') || m.includes('sbdp') || m.includes('prakarya')) return 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?q=80&w=400&auto=format&fit=crop';
-        
-        let shortName = m.replace('ilmu ', '').replace('pelajaran ', '').replace('mata ', '');
-        return `https://ui-avatars.com/api/?name=${encodeURIComponent(shortName || 'Kuis')}&background=random&color=fff&size=400&font-size=0.33`;
-    };
+    const shareUrl = quiz ? `${window.location.origin}/q/${quiz.share_code}` : '';
 
     const handleCopy = () => {
         navigator.clipboard.writeText(shareUrl);
@@ -44,6 +29,19 @@ export default function QuizDibagikan() {
     };
 
     const handleQR = () => setShowQr(true);
+
+    // Dibuka langsung (tanpa data kuis dari halaman sebelumnya), misalnya setelah refresh
+    if (!quiz) {
+        return (
+            <AdminLayout>
+                <div className="bg-white rounded-xl border border-gray-200/70 p-10 text-center max-w-xl">
+                    <h1 className="text-base font-medium text-gray-900 mb-1">Pilih kuis yang ingin dibagikan</h1>
+                    <p className="text-sm text-gray-500 mb-5">Buka kuis dari Bank soal, lalu tekan Bagikan.</p>
+                    <Link to="/quizzes" className="inline-flex items-center h-10 px-4 rounded-lg bg-[#1b6d39] hover:bg-[#14532b] text-white text-sm font-medium transition-colors">Ke Bank soal</Link>
+                </div>
+            </AdminLayout>
+        );
+    }
 
     return (
         <AdminLayout>
