@@ -4,6 +4,7 @@ import axios from 'axios';
 import { BookOpen, Clock, KeyRound, Loader2, PlayCircle, RotateCcw, User } from 'lucide-react';
 import { startRound, verifyErrorMessage } from '../studentRound';
 import { nisInput } from '../format';
+import logo from '../logo';
 
 export default function StudentLanding() {
     const { quizId } = useParams();
@@ -64,7 +65,7 @@ export default function StudentLanding() {
             {/* HEADER SERAGAM */}
             <header className="bg-white px-4 sm:px-8 py-3.5 sm:py-4 border-b border-gray-100 flex items-center justify-between sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-2.5 sm:gap-3">
-                    <img src="https://fithrahinsani.org/wp-content/uploads/2023/11/Logo-YFIB.png" alt="Logo" className="h-7 sm:h-9 w-auto" />
+                    <img src={logo} alt="Logo" className="h-7 sm:h-9 w-auto" />
                     <h1 className="font-bold text-gray-900 tracking-tight text-sm sm:text-base hidden sm:block">SIT FITHRAH INSANI</h1>
                 </div>
                 <div className="font-bold text-gray-400 text-xs sm:text-sm uppercase tracking-wider hidden sm:block">Portal Siswa</div>

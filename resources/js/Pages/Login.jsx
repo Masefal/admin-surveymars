@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { BookOpen, ArrowRight, Loader2, UserPlus } from 'lucide-react';
 import PasswordInput from '../Components/PasswordInput';
+import logo from '../logo';
 
 export default function Login() {
     const navigate = useNavigate();
@@ -43,7 +44,7 @@ export default function Login() {
             <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 lg:flex-none lg:px-20 xl:px-24">
                 <div className="mx-auto w-full max-w-sm lg:w-96">
                     <div className="flex items-center gap-3 mb-8">
-                        <img src="https://fithrahinsani.org/wp-content/uploads/2023/11/Logo-YFIB.png" alt="Logo" className="h-10 w-10" />
+                        <img src={logo} alt="Logo" className="h-10 w-10" />
                         <h2 className="font-bold text-2xl text-gray-900">Quiz AI</h2>
                     </div>
 

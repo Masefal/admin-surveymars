@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { LayoutDashboard, BookOpen, Sparkles, Database, Settings, LogOut, Menu, X, Users, LineChart } from 'lucide-react';
+import logo from '../logo';
 
 export default function AdminLayout({ children }) {
     const location = useLocation();
@@ -67,7 +68,7 @@ export default function AdminLayout({ children }) {
                         {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
                     </button>
                     <div className="flex items-center gap-2.5">
-                        <img src="https://fithrahinsani.org/wp-content/uploads/2023/11/Logo-YFIB.png" alt="Logo" className="h-8 w-8" />
+                        <img src={logo} alt="Logo" className="h-8 w-8" />
                         <div>
                             <span className="font-extrabold text-gray-900 text-sm leading-tight block">SIT FITHRAH INSANI</span>
                             <span className="text-[10px] font-medium text-gray-500 block">Quiz Management</span>
@@ -96,7 +97,7 @@ export default function AdminLayout({ children }) {
             `}>
                 <div className="h-20 flex items-center justify-between px-6 border-b border-gray-100">
                     <div className="flex items-center gap-3">
-                        <img src="https://fithrahinsani.org/wp-content/uploads/2023/11/Logo-YFIB.png" alt="Logo" className="h-10 w-10"/>
+                        <img src={logo} alt="Logo" className="h-10 w-10"/>
                         <span className="font-bold text-gray-800 leading-tight">SIT FITHRAH<br/>INSANI</span>
                     </div>
                     <button 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Loader2, CheckCircle2, ChevronRight, ChevronLeft, Clock, User } from 'lucide-react';
+import logo from '../logo';
 
 export default function StudentQuiz() {
     const { quizId } = useParams();
@@ -93,7 +94,7 @@ export default function StudentQuiz() {
             {/* HEADER SERAGAM */}
             <header className="bg-white px-4 sm:px-8 py-3.5 sm:py-4 border-b border-gray-100 flex items-center justify-between sticky top-0 z-20 shadow-sm">
                 <div className="flex items-center gap-2.5 sm:gap-3">
-                    <img src="https://fithrahinsani.org/wp-content/uploads/2023/11/Logo-YFIB.png" alt="Logo" className="h-7 sm:h-9 w-auto" />
+                    <img src={logo} alt="Logo" className="h-7 sm:h-9 w-auto" />
                     <h1 className="font-bold text-gray-900 tracking-tight text-sm sm:text-base hidden sm:block">SIT FITHRAH INSANI</h1>
                 </div>
                 {quiz.time_limit_minutes > 0 && (

@@ -2,8 +2,12 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import AdminLayout from '../Layouts/AdminLayout';
-import { Trash2, Power, Search, Clock, Users, UserRound, PlayCircle, Plus } from 'lucide-react';
+import { Trash2, Power, Search, Clock, Users, UserRound, PlayCircle, Plus, CalendarDays } from 'lucide-react';
 import QuizTypeBadge from '../Components/QuizTypeBadge';
+
+// Tanggal dibuat dalam zona waktu perangkat, contoh "6 Des 2026" (tooltip: "6 Des 2026, 10.15")
+const formatDate = (iso) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+const formatDateTime = (iso) => new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export default function Quizzes() {
     const [quizzes, setQuizzes] = useState([]);
@@ -137,6 +141,11 @@ export default function Quizzes() {
                                 <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-gray-600 mb-4">
                                     <div className="flex items-center gap-1.5"><Users size={14} className="text-gray-400"/> {quiz.target_student ? `Personal: ${quiz.target_student.name}` : (quiz.student_class?.name || '-')}</div>
                                     <div className="flex items-center gap-1.5"><Clock size={14} className="text-gray-400"/> {quiz.time_limit_minutes} Menit</div>
+                                    {quiz.created_at && (
+                                        <div className="flex items-center gap-1.5" title={`Dibuat ${formatDateTime(quiz.created_at)}`}>
+                                            <CalendarDays size={14} className="text-gray-400"/> Dibuat {formatDate(quiz.created_at)}
+                                        </div>
+                                    )}
                                 </div>
                                 
                                 <div className="bg-gray-50 rounded-lg p-3 flex justify-between items-center border border-gray-100">
