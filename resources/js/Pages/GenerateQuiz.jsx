@@ -268,6 +268,10 @@ export default function GenerateQuiz() {
         return Object.values(groups).sort((a, b) => b.students.length - a.students.length);
     }, [students, formData.target_student_id, formData.class_ids, selectedSubject, remedial]);
     const weakMaterialIds = new Set(weakMaterials.map(w => w.material_id).filter(Boolean));
+    // Daftar bisa panjang untuk banyak kelas: tampilkan ringkasan dulu, rincian siswa saat dibuka
+    const [showWeakDetail, setShowWeakDetail] = useState(false);
+    const WEAK_PREVIEW = 3;
+    const weakStudentCount = new Set(weakMaterials.flatMap(w => w.students.map(st => st.name))).size;
 
     if (loading) {
         return (
@@ -316,16 +320,40 @@ export default function GenerateQuiz() {
                             <div className="flex items-center gap-2 font-medium text-amber-800 text-sm mb-1">
                                 <AlertTriangle size={18} /> Materi yang perlu dipersonalisasi / diremedialkan
                             </div>
-                            <p className="text-xs text-amber-700 mb-3">Ketuntasan di bawah {PASSING_PERCENT}% pada kuis sebelumnya{selectedSubject ? ` (${selectedSubject.name})` : ''}.</p>
-                            <ul className="space-y-1.5">
-                                {weakMaterials.map((w, i) => (
-                                    <li key={i} className="text-sm text-gray-800">
-                                        <span className="font-medium">{w.material}</span>
-                                        <span className="text-gray-500"> · {w.subject || '-'} · </span>
-                                        <span className="text-gray-600">{w.students.map(st => `${st.name} (${st.percent}%)`).join(', ')}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                            <p className="text-xs text-amber-700 mb-3">
+                                {weakMaterials.length} materi, {weakStudentCount} siswa dengan ketuntasan di bawah {PASSING_PERCENT}% pada kuis sebelumnya{selectedSubject ? ` (${selectedSubject.name})` : ''}.
+                            </p>
+                            {showWeakDetail ? (
+                                <ul className="space-y-1.5 max-h-64 overflow-y-auto pr-2">
+                                    {weakMaterials.map((w, i) => (
+                                        <li key={i} className="text-sm text-gray-800">
+                                            <span className="font-medium">{w.material}</span>
+                                            <span className="text-gray-500"> · {w.subject || '-'} · </span>
+                                            <span className="text-gray-600">{w.students.map(st => `${st.name} (${st.percent}%)`).join(', ')}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <ul className="space-y-1">
+                                    {weakMaterials.slice(0, WEAK_PREVIEW).map((w, i) => (
+                                        <li key={i} className="text-sm text-gray-800 truncate">
+                                            <span className="font-medium">{w.material}</span>
+                                            <span className="text-gray-500"> · {w.subject || '-'} · {w.students.length} siswa</span>
+                                        </li>
+                                    ))}
+                                    {weakMaterials.length > WEAK_PREVIEW && (
+                                        <li className="text-xs text-gray-500">+{weakMaterials.length - WEAK_PREVIEW} materi lainnya</li>
+                                    )}
+                                </ul>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setShowWeakDetail(v => !v)}
+                                aria-expanded={showWeakDetail}
+                                className="mt-3 text-xs font-semibold text-amber-800 hover:text-amber-900 underline underline-offset-2"
+                            >
+                                {showWeakDetail ? 'Sembunyikan rincian' : 'Lihat rincian siswa'}
+                            </button>
                         </div>
                     )}
                     
