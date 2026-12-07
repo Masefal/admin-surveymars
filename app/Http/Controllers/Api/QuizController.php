@@ -19,7 +19,7 @@ class QuizController extends Controller
     public function index(Request $request)
     {
         $query = Quiz::visibleTo($request->user())
-            ->with(['subject', 'studentClass', 'targetStudent:id,name', 'creator:id,name,role'])
+            ->with(['subject', 'studentClass', 'classes:id,name,level', 'targetStudent:id,name', 'creator:id,name,role'])
             ->withCount('studentResults');
 
         if ($request->filled('search')) {
@@ -40,7 +40,7 @@ class QuizController extends Controller
             'quizInfo' => 'required|array',
             'quizInfo.subject_id' => 'required|exists:subjects,id',
             'quizInfo.student_class_id' => 'nullable|exists:student_classes,id',
-            // Guru bisa membuat kuis yang sama untuk beberapa kelas sekaligus: tiap kelas dapat salinan sendiri
+            // Guru bisa membuka satu kuis untuk beberapa kelas sekaligus (satu tautan untuk semua)
             'quizInfo.student_class_ids' => 'nullable|array|max:50',
             'quizInfo.student_class_ids.*' => 'integer|distinct|exists:student_classes,id',
             'quizInfo.target_student_id' => 'nullable|exists:students,id',
@@ -82,7 +82,8 @@ class QuizController extends Controller
             $this->ensureMaterial($quizInfo['subject_id'], $q['material_id'] ?? null, 'questions.' . $index . '.material_id', $index + 1);
         }
 
-        $quizzes = DB::transaction(fn () => collect($classIds)->map(function ($classId) use ($request, $user, $quizInfo, $target) {
+        $quiz = DB::transaction(function () use ($request, $user, $quizInfo, $target, $classIds) {
+            $classId = $classIds[0];
             $quiz = Quiz::create([
                 'user_id' => $user->id,
                 'subject_id' => $quizInfo['subject_id'],
@@ -99,23 +100,24 @@ class QuizController extends Controller
                 'approved_by' => $user->isGuru() ? $user->id : null,
             ]);
 
+            $quiz->classes()->sync(array_slice($classIds, 1));
+
             foreach ($request->input('questions') as $q) {
                 $this->createQuestion($quiz, $q);
             }
 
-            return $quiz->load('subject', 'studentClass', 'targetStudent:id,name');
-        }));
+            return $quiz;
+        });
 
         return response()->json([
-            'quiz' => $quizzes->first(),
-            'quizzes' => $quizzes->values(),
+            'quiz' => $quiz->load('subject', 'studentClass', 'classes:id,name,level', 'targetStudent:id,name'),
         ], 201);
     }
 
     public function show(Request $request, $id)
     {
         $user = $request->user();
-        $quiz = Quiz::with(['subject', 'studentClass', 'targetStudent:id,name', 'creator:id,name,role', 'questions.options'])->findOrFail($id);
+        $quiz = Quiz::with(['subject', 'studentClass', 'classes:id,name,level', 'targetStudent:id,name', 'creator:id,name,role', 'questions.options'])->findOrFail($id);
 
         Gate::authorize('view', $quiz);
 

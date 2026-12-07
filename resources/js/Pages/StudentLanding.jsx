@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { BookOpen, Clock, KeyRound, Loader2, PlayCircle, RotateCcw, User } from 'lucide-react';
 import { startRound, verifyErrorMessage } from '../studentRound';
-import { nisInput } from '../format';
+import { nisInput, quizClassLabel } from '../format';
 import logo from '../logo';
 import { RevealText } from '../motion';
 
@@ -77,7 +77,7 @@ export default function StudentLanding() {
                 <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden grid md:grid-cols-[5fr_7fr]">
                     <div className="p-6 sm:p-8 md:p-10 border-b md:border-b-0 md:border-r border-gray-100 bg-[#fbfbf9] flex flex-col justify-between gap-8">
                         <div>
-                            <p className="text-sm text-gray-500 mb-2">{quiz.subject?.name} · {quiz.student_class?.name}</p>
+                            <p className="text-sm text-gray-500 mb-2">{quiz.subject?.name} · {quizClassLabel(quiz)}</p>
                             <h2 className="text-2xl sm:text-3xl font-medium text-gray-900 leading-tight"><RevealText>{quiz.title}</RevealText></h2>
                         </div>
                         <dl className="grid grid-cols-3 gap-4 border-t border-gray-200/70 pt-5">
@@ -114,7 +114,7 @@ export default function StudentLanding() {
                                     className="w-full border border-gray-200 rounded-lg px-3.5 h-12 focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none transition-colors bg-white text-gray-900 text-base"
                                 >
                                     <option value="">Pilih namamu</option>
-                                    {students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                                    {students.map(s => <option key={s.id} value={s.id}>{s.class_name ? `${s.name} (${s.class_name})` : s.name}</option>)}
                                 </select>
                             </div>
                             <div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { formatDuration } from '../format';
+import { formatDuration, quizClassLabel } from '../format';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import AdminLayout from '../Layouts/AdminLayout';
@@ -262,12 +262,12 @@ export default function QuizDetail() {
                     </span>
                     <h1 className="text-2xl sm:text-3xl font-medium text-gray-900 mb-1.5"><RevealText>{quiz.title}</RevealText></h1>
                     <p className="text-gray-600 text-sm">
-                        {quiz.subject?.name} · {quiz.student_class?.name}
+                        {quiz.subject?.name} · {quizClassLabel(quiz)}
                     </p>
                     <p className="text-gray-500 text-sm mt-1">
                         {quiz.target_student_id
                             ? <>Hanya untuk <strong>{quiz.target_student?.name}</strong>. Siswa lain tidak bisa mengerjakan kuis ini.</>
-                            : <>Untuk semua siswa {quiz.student_class?.name}.</>}
+                            : <>Untuk semua siswa {quizClassLabel(quiz)}.</>}
                     </p>
                     <div className="mt-3 flex items-center gap-2 text-sm text-gray-500">
                         Kesempatan per siswa

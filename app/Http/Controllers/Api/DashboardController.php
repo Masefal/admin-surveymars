@@ -14,7 +14,7 @@ class DashboardController extends Controller
     {
         $totalQuiz = Quiz::count();$activeQuiz = Quiz::where('status', 'active')->count();
         
-        $recentQuizzes = Quiz::with(['subject', 'studentClass'])
+        $recentQuizzes = Quiz::with(['subject', 'studentClass', 'classes:id,name,level'])
                             // Peserta = siswa unik; ronde ulang siswa yang sama tidak dihitung dua kali
                             ->withCount(['studentResults' => fn ($q) => $q->select(DB::raw('count(distinct student_id)'))])
                             ->orderBy('created_at', 'desc')

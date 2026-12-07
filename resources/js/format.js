@@ -34,3 +34,14 @@ export const nisInput = (value) => String(value ?? '').replace(/[^0-9.]/g, '').s
 export const LEVELS = ['1', '2', '3', '4', '5', '6'];
 export const ROMBELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
 export const classLevel = (cls) => String(cls?.level || String(cls?.name ?? '').match(/\d/)?.[0] || '');
+
+// Semua kelas sebuah kuis: kelas utama + kelas tambahan (kuis yang dibuka ke beberapa kelas)
+export const quizClassIds = (quiz) => [...new Set([quiz?.student_class_id, ...(quiz?.classes || []).map(c => c.id)].filter(Boolean).map(Number))];
+
+export const quizClassLabel = (quiz) => {
+    const names = [...new Set([quiz?.student_class?.name, ...(quiz?.classes || []).map(c => c.name)].filter(Boolean))]
+        .sort((a, b) => String(a).localeCompare(String(b), 'id', { numeric: true }));
+    if (names.length === 0) return '-';
+    if (names.length <= 3) return names.join(', ');
+    return `${names[0]}–${names[names.length - 1]} (${names.length} kelas)`;
+};

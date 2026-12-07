@@ -5,6 +5,7 @@ import AdminLayout from '../Layouts/AdminLayout';
 import { Search, Plus, ChevronRight } from 'lucide-react';
 import { RevealText } from '../motion';
 import { QUIZ_STATUS, quizStatusKey, toggleLabel, toggleHint } from '../quizStatus';
+import { quizClassLabel } from '../format';
 
 // Tanggal dibuat dalam zona waktu perangkat, contoh "6 Des 2026" (tooltip: "6 Des 2026, 10.15")
 const formatDate = (iso) => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -191,7 +192,7 @@ export default function Quizzes() {
                                     <Link to={`/quiz/${quiz.id}`} className="min-w-0 group">
                                         <div className={`text-sm font-medium truncate group-hover:underline ${statusKey(quiz) === 'ditutup' ? 'text-gray-500' : 'text-gray-900'}`}>{quiz.title}</div>
                                         <div className="mt-0.5 text-xs text-gray-500 truncate" title={quiz.created_at ? `Dibuat ${formatDateTime(quiz.created_at)}` : undefined}>
-                                            {quiz.subject?.name || 'Tanpa mapel'} · {quiz.target_student ? quiz.target_student.name : (quiz.student_class?.name || '-')}
+                                            {quiz.subject?.name || 'Tanpa mapel'} · {quiz.target_student ? quiz.target_student.name : quizClassLabel(quiz)}
                                             {quiz.created_at && <> · {formatDate(quiz.created_at)}</>}
                                         </div>
                                     </Link>

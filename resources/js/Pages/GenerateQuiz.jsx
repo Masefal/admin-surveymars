@@ -392,7 +392,7 @@ export default function GenerateQuiz() {
                                     onChange={handleClassesChange}
                                 />
                                 {formData.class_ids.length > 1 && (
-                                    <p className="text-xs text-gray-500 mt-2">Kuis dibuat untuk {formData.class_ids.length} kelas, masing-masing dengan kode kuis sendiri. Kuis personal hanya bisa untuk satu kelas.</p>
+                                    <p className="text-xs text-gray-500 mt-2">Satu kuis dengan satu tautan untuk {formData.class_ids.length} kelas; siswa memilih namanya dari semua kelas itu. Kuis personal hanya bisa untuk satu kelas.</p>
                                 )}
                             </div>
 

@@ -30,11 +30,15 @@ class StudentApiController extends Controller
         $quiz->load([
             'subject',
             'studentClass',
+            'classes:id,name,level',
             'questions' => fn ($q) => $q->select('id', 'quiz_id', 'question_text', 'type'),
             'questions.options' => fn ($q) => $q->select('id', 'question_id', 'option_text'),
         ]);
 
-        $students = $quiz->eligibleStudents()->orderBy('name', 'asc')->get(['id', 'name']);
+        // Kuis untuk beberapa kelas: nama siswa disertai kelasnya supaya tidak tertukar
+        $multiClass = count($quiz->classIds()) > 1;
+        $students = $quiz->eligibleStudents()->with('studentClass:id,name')->orderBy('name', 'asc')->get(['id', 'name', 'student_class_id'])
+            ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'class_name' => $multiClass ? $s->studentClass?->name : null]);
 
         return response()->json([
             'quiz' => $quiz,

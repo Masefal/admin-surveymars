@@ -27,6 +27,24 @@ class Quiz extends Model
         return $this->belongsTo(StudentClass::class);
     }
 
+    /**
+     * Kelas tambahan selain kelas utama (student_class_id), untuk kuis yang dibuka ke beberapa kelas.
+     */
+    public function classes()
+    {
+        return $this->belongsToMany(StudentClass::class, 'quiz_student_class');
+    }
+
+    /**
+     * Semua kelas kuis ini: kelas utama ditambah kelas tambahan.
+     */
+    public function classIds(): array
+    {
+        return collect([$this->student_class_id])
+            ->merge($this->classes()->pluck('student_classes.id'))
+            ->filter()->unique()->values()->all();
+    }
+
     public function studentResults()
     {
         return $this->hasMany(StudentResult::class);
@@ -63,8 +81,10 @@ class Quiz extends Model
             $q->where('user_id', $user->id)
                 ->orWhereIn('target_student_id', $children->pluck('id'))
                 ->orWhere(function (Builder $q) use ($children) {
+                    $classIds = $children->pluck('student_class_id')->unique();
                     $q->whereNull('target_student_id')
-                        ->whereIn('student_class_id', $children->pluck('student_class_id')->unique());
+                        ->where(fn (Builder $q) => $q->whereIn('student_class_id', $classIds)
+                            ->orWhereHas('classes', fn (Builder $q) => $q->whereIn('student_classes.id', $classIds)));
                 });
         });
     }
@@ -92,6 +112,6 @@ class Quiz extends Model
             return Student::whereKey($this->target_student_id);
         }
 
-        return Student::where('student_class_id', $this->student_class_id);
+        return Student::whereIn('student_class_id', $this->classIds());
     }
 }

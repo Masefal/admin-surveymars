@@ -5,7 +5,7 @@ import AdminLayout from '../Layouts/AdminLayout';
 import { Plus, ArrowRight } from 'lucide-react';
 import StatCard from '../Components/StatCard';
 import QuizTypeBadge from '../Components/QuizTypeBadge';
-import { formatDuration, latestPerQuiz } from '../format';
+import { formatDuration, latestPerQuiz, quizClassIds, quizClassLabel } from '../format';
 import QuizRow from '../Components/QuizRow';
 import ActivityItem from '../Components/ActivityItem';
 import { RevealText } from '../motion';
@@ -102,7 +102,7 @@ export default function Dashboard() {
         const pendingQuizzes = linkedStudent ? parentQuizzes.filter(q =>
             q.status === 'active'
             && !doneQuizIds.has(q.id)
-            && (q.target_student_id ? q.target_student_id === linkedStudent.id : q.student_class_id === linkedStudent.student_class_id)
+            && (q.target_student_id ? q.target_student_id === linkedStudent.id : quizClassIds(q).includes(Number(linkedStudent.student_class_id)))
         ) : [];
 
         return (
@@ -269,7 +269,7 @@ export default function Dashboard() {
                         {recentQuizzes.map((quiz) => {
                             const style = getStatusStyle(quiz);
                             return (
-                                <QuizRow key={quiz.id} id={quiz.id} title={quiz.title} kelas={quiz.student_class?.name || '-'} status={style.label} statusColor={style.text} peserta={`${quiz.student_results_count || 0} peserta`} />
+                                <QuizRow key={quiz.id} id={quiz.id} title={quiz.title} kelas={quizClassLabel(quiz)} status={style.label} statusColor={style.text} peserta={`${quiz.student_results_count || 0} peserta`} />
                             );
                         })}
                         {recentQuizzes.length === 0 && <div className="text-center py-8 text-gray-500 text-sm">Belum ada quiz yang dibuat.</div>}

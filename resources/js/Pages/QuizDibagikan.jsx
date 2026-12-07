@@ -5,12 +5,12 @@ import { MessageCircle, QrCode, Link as LinkIcon, Check } from 'lucide-react';
 import QrShareModal from '../Components/QrShareModal';
 import { RevealText } from '../motion';
 import { quizStatus } from '../quizStatus';
+import { quizClassLabel } from '../format';
 
 export default function QuizDibagikan() {
     const location = useLocation();
-    const { quiz, quizzes } = location.state || {};
+    const { quiz } = location.state || {};
     const [copied, setCopied] = useState(false);
-    const [copiedCode, setCopiedCode] = useState(null);
     const [showQr, setShowQr] = useState(false);
     
     const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -32,57 +32,6 @@ export default function QuizDibagikan() {
 
     const handleQR = () => setShowQr(true);
 
-    const linkFor = (q) => `${window.location.origin}/q/${q.share_code}`;
-    const copyOne = (q) => {
-        navigator.clipboard.writeText(linkFor(q));
-        setCopiedCode(q.share_code);
-        setTimeout(() => setCopiedCode(null), 2000);
-    };
-    const copyAll = () => {
-        const text = `Kuis *${quiz?.title || 'Kuis'}* (${quiz?.subject?.name || 'Mapel'})\n\n`
-            + quizzes.map(q => `${q.student_class?.name || '-'}: ${linkFor(q)}`).join('\n');
-        navigator.clipboard.writeText(text);
-        setCopiedCode('*');
-        setTimeout(() => setCopiedCode(null), 2000);
-    };
-
-    // Kuis dibuat untuk beberapa kelas sekaligus: tiap kelas punya kode sendiri
-    if (quiz && Array.isArray(quizzes) && quizzes.length > 1) {
-        return (
-            <AdminLayout>
-                <div className="mb-6">
-                    <p className="text-sm text-gray-500 mb-1">{quiz.subject?.name || '-'} · {quizzes.length} kelas{quiz.time_limit_minutes > 0 ? ` · ${quiz.time_limit_minutes} menit` : ' · tanpa batas waktu'}</p>
-                    <h1 className="text-2xl sm:text-3xl font-medium text-gray-900"><RevealText>{quiz.title || 'Bagikan kuis'}</RevealText></h1>
-                </div>
-
-                <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden mb-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
-                        <div>
-                            <h2 className="text-base font-medium text-gray-900">Tautan per kelas</h2>
-                            <p className="text-sm text-gray-500">Bagikan tautan atau kode yang sesuai ke tiap kelas. Siswa hanya melihat nama di kelasnya sendiri.</p>
-                        </div>
-                        <button onClick={copyAll} className="bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium h-10 px-4 rounded-lg flex items-center justify-center gap-2 shrink-0 text-sm">
-                            {copiedCode === '*' ? <><Check size={16} /> Disalin</> : 'Salin semua tautan'}
-                        </button>
-                    </div>
-                    <ul className="divide-y divide-gray-100">
-                        {quizzes.map(q => (
-                            <li key={q.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                                <span className="w-14 font-medium text-gray-900">{q.student_class?.name || '-'}</span>
-                                <span className="font-mono text-lg tracking-[0.12em] text-gray-900">{q.share_code}</span>
-                                <span className="flex-1 min-w-0 truncate text-sm text-gray-500 font-mono">{linkFor(q)}</span>
-                                <button onClick={() => copyOne(q)} className="h-9 px-3 rounded-lg border border-gray-200 text-sm text-gray-700 hover:bg-gray-50">
-                                    {copiedCode === q.share_code ? 'Disalin' : 'Salin'}
-                                </button>
-                                <Link to={`/quiz/${q.id}`} className="h-9 px-3 rounded-lg border border-gray-200 text-sm text-gray-700 hover:bg-gray-50 inline-flex items-center">Detail</Link>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </AdminLayout>
-        );
-    }
-
     // Dibuka langsung (tanpa data kuis dari halaman sebelumnya), misalnya setelah refresh
     if (!quiz) {
         return (
@@ -99,7 +48,7 @@ export default function QuizDibagikan() {
     return (
         <AdminLayout>
             <div className="mb-6">
-                <p className="text-sm text-gray-500 mb-1">{quiz?.subject?.name || '-'} · {quiz?.student_class?.name || '-'}{quiz?.time_limit_minutes > 0 ? ` · ${quiz.time_limit_minutes} menit` : ' · tanpa batas waktu'}</p>
+                <p className="text-sm text-gray-500 mb-1">{quiz?.subject?.name || '-'} · {quizClassLabel(quiz)}{quiz?.time_limit_minutes > 0 ? ` · ${quiz.time_limit_minutes} menit` : ' · tanpa batas waktu'}</p>
                 <h1 className="text-2xl sm:text-3xl font-medium text-gray-900"><RevealText>{quiz?.title || 'Bagikan kuis'}</RevealText></h1>
             </div>
 

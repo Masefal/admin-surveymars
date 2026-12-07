@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\Subject;
 use App\Models\StudentClass;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class MasterDataController extends Controller
@@ -79,7 +80,8 @@ class MasterDataController extends Controller
         $studentClass = StudentClass::findOrFail($id);
 
         // Menghapus kelas ikut menghapus siswa & kuisnya (cascade), jadi hanya kelas kosong yang boleh dihapus
-        if (Student::where('student_class_id', $id)->exists() || Quiz::where('student_class_id', $id)->exists()) {
+        if (Student::where('student_class_id', $id)->exists() || Quiz::where('student_class_id', $id)->exists()
+            || DB::table('quiz_student_class')->where('student_class_id', $id)->exists()) {
             return response()->json(['message' => "Kelas {$studentClass->name} masih punya siswa atau kuis, jadi tidak bisa dihapus."], 422);
         }
 

@@ -12,7 +12,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Guru membuat satu kuis untuk beberapa kelas sekaligus: tiap kelas mendapat salinan sendiri.
+ * Guru membuka satu kuis (satu tautan) untuk beberapa kelas sekaligus.
  */
 class MultiClassQuizTest extends TestCase
 {
@@ -43,28 +43,54 @@ class MultiClassQuizTest extends TestCase
         ];
     }
 
-    public function test_kuis_dibuat_untuk_semua_kelas_yang_dipilih(): void
+    public function test_satu_kuis_satu_tautan_untuk_semua_kelas_yang_dipilih(): void
     {
         $kelas = collect(['2A', '2B', '2C'])->map(fn ($n) => StudentClass::create(['name' => $n, 'level' => '2']));
+        $siswa = $kelas->map(fn ($k, $i) => Student::create(['nisn' => '30000'.$i, 'name' => 'Siswa '.$k->name, 'student_class_id' => $k->id]));
+        $lain = StudentClass::create(['name' => '2D', 'level' => '2']);
+        Student::create(['nisn' => '399999', 'name' => 'Bukan peserta', 'student_class_id' => $lain->id]);
         Sanctum::actingAs($this->guru);
 
         $res = $this->postJson('/api/quizzes', $this->payload(['student_class_ids' => $kelas->pluck('id')->all()]))
             ->assertCreated()
-            ->assertJsonCount(3, 'quizzes');
+            ->assertJsonPath('quiz.student_class_id', $kelas->first()->id)
+            ->assertJsonCount(2, 'quiz.classes');
 
-        $this->assertSame($kelas->first()->id, $res->json('quiz.student_class_id'));
+        $this->assertSame(1, Quiz::count());
+        $quiz = Quiz::first();
+        $this->assertEqualsCanonicalizing($kelas->pluck('id')->all(), $quiz->classIds());
+        $this->assertSame('active', $quiz->status);
 
-        $quizzes = Quiz::with('questions.options')->get();
-        $this->assertCount(3, $quizzes);
-        $this->assertEqualsCanonicalizing($kelas->pluck('id')->all(), $quizzes->pluck('student_class_id')->all());
-        $this->assertCount(3, $quizzes->pluck('share_code')->unique());
+        // Halaman siswa: nama dari ketiga kelas, lengkap dengan kelasnya; kelas lain tidak ikut
+        $this->getJson('/api/student/quiz/'.$quiz->share_code)
+            ->assertOk()
+            ->assertJsonCount(3, 'students')
+            ->assertJsonFragment(['name' => 'Siswa 2C', 'class_name' => '2C'])
+            ->assertJsonMissing(['name' => 'Bukan peserta']);
+    }
 
-        foreach ($quizzes as $quiz) {
-            $this->assertSame('active', $quiz->status);
-            $this->assertNotNull($quiz->approved_at);
-            $this->assertCount(2, $quiz->questions);
-            $this->assertSame(4, $quiz->questions->sum(fn ($q) => $q->options->count()));
-        }
+    public function test_kelas_tambahan_terlihat_oleh_orang_tua_kelas_itu(): void
+    {
+        $a = StudentClass::create(['name' => '4A', 'level' => '4']);
+        $b = StudentClass::create(['name' => '4B', 'level' => '4']);
+        $ortu = User::factory()->create(['role' => 'orang_tua']);
+        Student::create(['nisn' => '410001', 'name' => 'Anak 4B', 'student_class_id' => $b->id, 'parent_id' => $ortu->id]);
+        Sanctum::actingAs($this->guru);
+        $this->postJson('/api/quizzes', $this->payload(['student_class_ids' => [$a->id, $b->id]]))->assertCreated();
+
+        Sanctum::actingAs($ortu);
+        $this->getJson('/api/quizzes')->assertOk()->assertJsonCount(1);
+    }
+
+    public function test_kelas_yang_dipakai_kuis_tidak_bisa_dihapus(): void
+    {
+        $a = StudentClass::create(['name' => '4A', 'level' => '4']);
+        $b = StudentClass::create(['name' => '4B', 'level' => '4']);
+        Sanctum::actingAs($this->guru);
+        $this->postJson('/api/quizzes', $this->payload(['student_class_ids' => [$a->id, $b->id]]))->assertCreated();
+
+        $this->deleteJson('/api/master-data/classes/'.$b->id)->assertStatus(422);
+        $this->assertNotNull(StudentClass::find($b->id));
     }
 
     public function test_satu_kelas_lama_tetap_berjalan(): void
@@ -74,8 +100,8 @@ class MultiClassQuizTest extends TestCase
 
         $this->postJson('/api/quizzes', $this->payload(['student_class_id' => $kelas->id]))
             ->assertCreated()
-            ->assertJsonCount(1, 'quizzes')
-            ->assertJsonPath('quiz.student_class_id', $kelas->id);
+            ->assertJsonPath('quiz.student_class_id', $kelas->id)
+            ->assertJsonCount(0, 'quiz.classes');
     }
 
     public function test_kuis_personal_tetap_satu_kelas_milik_siswa(): void
@@ -88,7 +114,7 @@ class MultiClassQuizTest extends TestCase
         $this->postJson('/api/quizzes', $this->payload([
             'student_class_ids' => [$a->id, $b->id],
             'target_student_id' => $siswa->id,
-        ]))->assertCreated()->assertJsonCount(1, 'quizzes');
+        ]))->assertCreated()->assertJsonCount(0, 'quiz.classes');
 
         $this->assertSame([$b->id], Quiz::pluck('student_class_id')->all());
     }
