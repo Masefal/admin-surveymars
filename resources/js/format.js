@@ -30,7 +30,7 @@ export const latestPerQuiz = (results = []) => {
 // Input NIS sekolah: hanya angka dan titik (contoh 2324.01.003)
 export const nisInput = (value) => String(value ?? '').replace(/[^0-9.]/g, '').slice(0, 20);
 
-// Kelas = level (1-6) + rombel (A-I), contoh "4C"
+// Kelas = level (1-6) + rombel (A-K), contoh "4C"
 export const LEVELS = ['1', '2', '3', '4', '5', '6'];
-export const ROMBELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+export const ROMBELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
 export const classLevel = (cls) => String(cls?.level || String(cls?.name ?? '').match(/\d/)?.[0] || '');
