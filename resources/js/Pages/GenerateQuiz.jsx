@@ -4,7 +4,7 @@ import axios from 'axios';
 import { Loader2, BookOpen, Users, FileText, Target, ListOrdered, AlertCircle, RotateCcw, Lock, AlertTriangle, Layers } from 'lucide-react';
 import { PASSING_PERCENT } from '../Components/MaterialPerformance';
 import AdminLayout from '../Layouts/AdminLayout';
-import ClassPicker from '../Components/ClassPicker';
+import MultiClassPicker from '../Components/MultiClassPicker';
 import { classLevel } from '../format';
 import { ATTEMPT_OPTIONS } from '../attempts';
 import { RevealText } from '../motion';
@@ -30,6 +30,8 @@ export default function GenerateQuiz() {
 
     const [formData, setFormData] = useState({
         class_id: remedial?.classId || '',
+        // Guru bisa memilih beberapa kelas sekaligus; tiap kelas mendapat salinan kuisnya sendiri
+        class_ids: remedial?.classId ? [remedial.classId] : [],
         subject_id: remedial?.subjectId || '',
         target_student_id: remedial?.student?.student_id || '',
         topic: remedial ? `Remedial ${remedial.title}` : '',
@@ -84,6 +86,16 @@ export default function GenerateQuiz() {
             }
             return next;
         });
+    };
+
+    const handleClassesChange = (ids) => {
+        setFormData(prev => ({
+            ...prev,
+            class_ids: ids,
+            // Target siswa hanya bisa dipilih bila tepat satu kelas
+            class_id: ids.length === 1 ? ids[0] : '',
+            target_student_id: '',
+        }));
     };
 
     // Nama kuis mengikuti materi yang dipilih sampai guru/ortu mengetik nama sendiri
@@ -182,14 +194,24 @@ export default function GenerateQuiz() {
         const subject = subjects.find(s => s.id === parseInt(formData.subject_id));
         const target = students.find(s => s.id === parseInt(formData.target_student_id))
             || (isRemedial ? { id: remedial.student.student_id, name: remedial.student.student_name, student_class_id: remedial.classId } : null);
-        const classId = target ? target.student_class_id : parseInt(formData.class_id);
+        if (!target && formData.class_ids.length === 0) {
+            setError('Pilih minimal satu kelas.');
+            setIsGenerating(false);
+            return;
+        }
+        const classIds = target ? [target.student_class_id] : formData.class_ids.map(id => parseInt(id));
+        const classId = classIds[0];
+        const pickedClasses = classes.filter(c => classIds.includes(c.id));
         const studentClass = classes.find(c => c.id === classId);
+        const kelasLabel = studentClass
+            ? `Kelas ${classLevel(studentClass)} SD (${pickedClasses.map(c => c.name).join(', ') || studentClass.name})`
+            : undefined;
 
         try {
             const response = await axios.post('/api/generate-quiz', {
                 mapel: subject?.name,
                 subject_id: subject?.id,
-                kelas: studentClass ? `Kelas ${classLevel(studentClass)} SD (${studentClass.name})` : undefined,
+                kelas: kelasLabel,
                 topik: formData.topic,
                 deskripsi: formData.context,
                 jumlah_soal: parseInt(formData.num_questions),
@@ -202,13 +224,14 @@ export default function GenerateQuiz() {
                     quizInfo: {
                         subject_id: subject?.id,
                         student_class_id: classId,
+                        student_class_ids: classIds,
                         target_student_id: target?.id || null,
                         target_name: target?.name || null,
                         topik: formData.topic,
                         deskripsi: formData.context,
                         max_attempts: formData.max_attempts ? parseInt(formData.max_attempts) : null,
                         mapel: subject?.name,
-                        kelas: studentClass ? `Kelas ${classLevel(studentClass)} SD (${studentClass.name})` : undefined,
+                        kelas: kelasLabel,
                         materials: subjectMaterials.filter(m => formData.material_ids.includes(m.id)).map(m => ({ id: m.id, name: m.name }))
                     },
                     generatedQuestions: response.data
@@ -233,7 +256,7 @@ export default function GenerateQuiz() {
         const targetId = parseInt(formData.target_student_id) || remedial?.student?.student_id;
         let pool = [];
         if (targetId) pool = students.filter(s => s.id === parseInt(targetId));
-        else if (formData.class_id) pool = students.filter(s => s.student_class_id === parseInt(formData.class_id));
+        else if (formData.class_ids.length) pool = students.filter(s => formData.class_ids.map(Number).includes(s.student_class_id));
 
         const groups = {};
         pool.forEach(s => (s.needs_attention || []).forEach(m => {
@@ -243,7 +266,7 @@ export default function GenerateQuiz() {
             groups[key].students.push({ name: s.name, percent: m.percent });
         }));
         return Object.values(groups).sort((a, b) => b.students.length - a.students.length);
-    }, [students, formData.target_student_id, formData.class_id, selectedSubject, remedial]);
+    }, [students, formData.target_student_id, formData.class_ids, selectedSubject, remedial]);
     const weakMaterialIds = new Set(weakMaterials.map(w => w.material_id).filter(Boolean));
 
     if (loading) {
@@ -363,12 +386,14 @@ export default function GenerateQuiz() {
                                 <label className="block text-sm font-medium text-gray-900 mb-1.5">
                                     Kelas
                                 </label>
-                                <ClassPicker
+                                <MultiClassPicker
                                     classes={classes}
-                                    value={formData.class_id}
-                                    onChange={(id) => handleChange({ target: { name: 'class_id', value: id } })}
-                                    required
+                                    value={formData.class_ids}
+                                    onChange={handleClassesChange}
                                 />
+                                {formData.class_ids.length > 1 && (
+                                    <p className="text-xs text-gray-500 mt-2">Kuis dibuat untuk {formData.class_ids.length} kelas, masing-masing dengan kode kuis sendiri. Kuis personal hanya bisa untuk satu kelas.</p>
+                                )}
                             </div>
 
                             <div>
@@ -382,7 +407,7 @@ export default function GenerateQuiz() {
                                     disabled={!formData.class_id}
                                     className={`w-full border rounded-lg px-4 py-3 focus:border-blue-400 focus:ring-0 outline-none font-medium ${!formData.class_id ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-gray-200 bg-white text-gray-700'}`}
                                 >
-                                    <option value="">Semua siswa di kelas</option>
+                                    <option value="">{formData.class_ids.length > 1 ? 'Semua siswa' : 'Semua siswa di kelas'}</option>
                                     {filteredStudents.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                                 </select>
                             </div>
@@ -559,7 +584,7 @@ export default function GenerateQuiz() {
                     <div className="pt-4 border-t border-gray-100">
                         <button
                             type="submit"
-                            disabled={isGenerating || !formData.class_id || !formData.subject_id || materialMissing}
+                            disabled={isGenerating || (!formData.class_id && formData.class_ids.length === 0) || !formData.subject_id || materialMissing}
                             className="w-full bg-[#1b6d39] hover:bg-[#14532b] text-white font-medium py-4 rounded-lg flex justify-center items-center gap-2 transition-colors disabled:opacity-50 shadow-sm"
                         >
                             {isGenerating ? (

@@ -40,6 +40,9 @@ class QuizController extends Controller
             'quizInfo' => 'required|array',
             'quizInfo.subject_id' => 'required|exists:subjects,id',
             'quizInfo.student_class_id' => 'nullable|exists:student_classes,id',
+            // Guru bisa membuat kuis yang sama untuk beberapa kelas sekaligus: tiap kelas dapat salinan sendiri
+            'quizInfo.student_class_ids' => 'nullable|array|max:50',
+            'quizInfo.student_class_ids.*' => 'integer|distinct|exists:student_classes,id',
             'quizInfo.target_student_id' => 'nullable|exists:students,id',
             'quizInfo.topik' => 'required|string|max:255',
             'quizInfo.deskripsi' => 'nullable|string',
@@ -59,10 +62,16 @@ class QuizController extends Controller
             ]);
         }
 
-        // Kuis personal selalu mengikuti kelas siswa targetnya
-        $classId = $target ? $target->student_class_id : ($quizInfo['student_class_id'] ?? null);
+        // Kuis personal selalu mengikuti kelas siswa targetnya (satu kelas saja)
+        if ($target) {
+            $classIds = [$target->student_class_id];
+        } elseif (! empty($quizInfo['student_class_ids'])) {
+            $classIds = array_values(array_unique(array_map('intval', $quizInfo['student_class_ids'])));
+        } else {
+            $classIds = array_filter([$quizInfo['student_class_id'] ?? null]);
+        }
 
-        if (! $classId) {
+        if (! $classIds || ! $classIds[0]) {
             throw ValidationException::withMessages([
                 'quizInfo.student_class_id' => ['Kelas wajib dipilih.'],
             ]);
@@ -73,7 +82,7 @@ class QuizController extends Controller
             $this->ensureMaterial($quizInfo['subject_id'], $q['material_id'] ?? null, 'questions.' . $index . '.material_id', $index + 1);
         }
 
-        $quiz = DB::transaction(function () use ($request, $user, $quizInfo, $classId, $target) {
+        $quizzes = DB::transaction(fn () => collect($classIds)->map(function ($classId) use ($request, $user, $quizInfo, $target) {
             $quiz = Quiz::create([
                 'user_id' => $user->id,
                 'subject_id' => $quizInfo['subject_id'],
@@ -94,11 +103,12 @@ class QuizController extends Controller
                 $this->createQuestion($quiz, $q);
             }
 
-            return $quiz;
-        });
+            return $quiz->load('subject', 'studentClass', 'targetStudent:id,name');
+        }));
 
         return response()->json([
-            'quiz' => $quiz->load('subject', 'studentClass', 'targetStudent:id,name'),
+            'quiz' => $quizzes->first(),
+            'quizzes' => $quizzes->values(),
         ], 201);
     }
 

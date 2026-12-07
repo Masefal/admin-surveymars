@@ -76,7 +76,7 @@ export default function ReviewSoal() {
             if (isParent) {
                 navigate(`/quiz/${response.data.quiz.id}`);
             } else {
-                navigate('/dibagikan', { state: { quiz: response.data.quiz } });
+                navigate('/dibagikan', { state: { quiz: response.data.quiz, quizzes: response.data.quizzes } });
             }
         } catch (error) {
             const errors = error.response?.data?.errors;
