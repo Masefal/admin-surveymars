@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import PasswordInput from '../Components/PasswordInput';
@@ -71,7 +71,12 @@ export default function Login() {
                             <input type="email" name="email" required placeholder="email@contoh.com" onChange={handleChange} className="w-full bg-white border border-gray-200 rounded-lg px-3.5 h-11 text-sm focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none transition-colors" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-900 mb-1.5">Password</label>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <label className="block text-sm font-medium text-gray-900">Password</label>
+                                {!isRegister && (
+                                    <Link to="/lupa-password" className="text-sm font-medium text-[#1b6d39] hover:underline">Lupa password?</Link>
+                                )}
+                            </div>
                             <PasswordInput name="password" required placeholder="Minimal 6 karakter" autoComplete={isRegister ? 'new-password' : 'current-password'} onChange={handleChange} className="w-full bg-white border border-gray-200 rounded-lg px-3.5 h-11 text-sm focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 outline-none transition-colors" />
                         </div>
 

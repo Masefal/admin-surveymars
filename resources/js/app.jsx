@@ -18,6 +18,7 @@ import StudentManagement from './Pages/StudentManagement';
 import PantauAnak from './Pages/PantauAnak';
 import StudentReport from './Pages/StudentReport';
 import AccountManagement from './Pages/AccountManagement';
+import LupaPassword from './Pages/LupaPassword';
 import { MotionRoot } from './motion';
 import 'lenis/dist/lenis.css';
 
@@ -58,6 +59,7 @@ function App() {
             <MotionRoot />
             <Routes>
                 <Route path="/" element={<Login />} />
+                <Route path="/lupa-password" element={<LupaPassword />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/quizzes" element={<QuizList />} />
                 <Route path="/master-data" element={<MasterData />} />

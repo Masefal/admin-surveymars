@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { animate } from 'motion';
 import axios from 'axios';
 import AdminLayout from '../Layouts/AdminLayout';
-import { Loader2, Search, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Check, Copy, KeyRound, Loader2, MessageCircle, Search, ShieldCheck, X } from 'lucide-react';
 import { RevealText } from '../motion';
 import Pagination from '../Components/Pagination';
 
@@ -12,13 +13,133 @@ const dateLabel = (iso) => {
     return d && !isNaN(d) ? d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
 };
 
+// Email boleh terpotong ke baris baru tepat setelah @, bukan di tengah kata
+const emailParts = (email = '') => {
+    const at = email.indexOf('@');
+    return at < 0 ? email : <>{email.slice(0, at + 1)}<wbr />{email.slice(at + 1)}</>;
+};
+
 const isStaff = (u) => u.role === 'guru' || u.role === 'superadmin';
 
+// Kerangka jendela: latar buram, muncul halus, tutup dengan Esc atau klik di luar
+function ModalShell({ label, role = 'dialog', onClose, size = 'max-w-md', children }) {
+    const backdrop = useRef(null);
+    const panel = useRef(null);
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
+
+    // Hanya saat dibuka: animasi tidak diulang tiap halaman induk dirender ulang
+    useEffect(() => {
+        const onKey = (e) => e.key === 'Escape' && closeRef.current();
+        document.addEventListener('keydown', onKey);
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            animate(backdrop.current, { opacity: [0, 1] }, { duration: 0.2 });
+            animate(panel.current, { opacity: [0, 1], y: [12, 0], scale: [0.97, 1] }, { duration: 0.3, ease: [0.22, 1, 0.36, 1] });
+        }
+        return () => document.removeEventListener('keydown', onKey);
+    }, []);
+
+    return (
+        <div ref={backdrop} className="fixed inset-0 z-50 bg-gray-900/40 backdrop-blur-[2px] flex justify-center items-end sm:items-center p-3 sm:p-4" onClick={onClose}>
+            <div ref={panel} role={role} aria-modal="true" aria-label={label}
+                className={`bg-white w-full ${size} rounded-2xl border border-gray-200/70 shadow-xl overflow-hidden`}
+                onClick={(e) => e.stopPropagation()}>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+// Password baru hanya ditampilkan sekali, siap diteruskan lewat WA
+function TempPasswordModal({ result, onClose }) {
+    const [copied, setCopied] = useState('');
+    const { user, password } = result;
+    const message = [
+        `Assalamu'alaikum, ${user.name}. Password akun Kuis SIT Fithrah Insani Anda sudah dibuatkan yang baru.`,
+        '',
+        `Email: ${user.email}`,
+        `Password sementara: ${password}`,
+        '',
+        `Silakan masuk di ${window.location.origin}, lalu ganti password di menu Pengaturan.`,
+    ].join('\n');
+
+    const copy = async (text, key) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(key);
+            setTimeout(() => setCopied(''), 2000);
+        } catch {
+            window.prompt('Salin teks berikut:', text);
+        }
+    };
+
+    return (
+        <ModalShell label="Password sementara" onClose={onClose}>
+            <div className="flex items-start gap-3 p-5 pb-4">
+                <span className="h-10 w-10 shrink-0 rounded-full bg-green-50 text-[#1b6d39] flex items-center justify-center"><KeyRound size={18} /></span>
+                <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-gray-900">Password sementara dibuat</h3>
+                    <p className="text-sm text-gray-500 break-words">Untuk <span className="font-medium text-gray-800">{user.name}</span> · {user.email}</p>
+                </div>
+                <button onClick={onClose} aria-label="Tutup" className="-mr-1 -mt-1 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100"><X size={18} /></button>
+            </div>
+
+            <div className="px-5 space-y-3">
+                <div className="flex items-stretch rounded-xl border border-gray-200 bg-gray-50 overflow-hidden">
+                    <code className="flex-1 px-4 py-3 font-mono text-lg tracking-wider text-gray-900 select-all break-all">{password}</code>
+                    <button type="button" onClick={() => copy(password, 'pw')}
+                        className={`px-4 border-l border-gray-200 text-sm font-medium inline-flex items-center gap-1.5 transition-colors ${copied === 'pw' ? 'text-[#1b6d39] bg-green-50' : 'text-gray-700 hover:bg-white'}`}>
+                        {copied === 'pw' ? <><Check size={15} /> Tersalin</> : <><Copy size={15} /> Salin</>}
+                    </button>
+                </div>
+                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+                    Hanya tampil sekali. Kirimkan ke pemilik akun dan minta mereka menggantinya di menu Pengaturan.
+                </p>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row gap-2 p-5">
+                <button type="button" onClick={() => copy(message, 'msg')}
+                    className="sm:flex-1 h-11 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 inline-flex justify-center items-center gap-1.5">
+                    {copied === 'msg' ? <><Check size={15} /> Pesan tersalin</> : <><Copy size={15} /> Salin pesan</>}
+                </button>
+                <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"
+                    className="sm:flex-1 bg-[#1b6d39] hover:bg-[#14532b] active:scale-[0.98] text-white text-sm font-medium rounded-lg h-11 inline-flex justify-center items-center gap-2 transition-[background-color,transform]">
+                    <MessageCircle size={16} /> Kirim lewat WhatsApp
+                </a>
+            </div>
+        </ModalShell>
+    );
+}
+
 const CONFIRM = {
-    guru: (u) => `Jadikan "${u.name}" guru?\n\nAkun ini bisa membuat kuis, mengelola siswa, dan melihat nilai semua siswa.`,
-    superadmin: (u) => `Jadikan "${u.name}" superadmin?\n\nSuperadmin adalah akun sistem: mengelola akun, master data, dan data siswa, tetapi tidak bisa membuat kuis.`,
-    orang_tua: (u) => `Cabut akses "${u.name}"?\n\nAkun ini kembali menjadi akun biasa (orang tua). Kuis yang sudah dibuat tetap ada.`,
+    guru: (u) => ({ title: `Jadikan ${u.name} guru?`, body: 'Akun ini bisa membuat kuis, mengelola siswa, dan melihat nilai semua siswa.', label: 'Jadikan guru', icon: ShieldCheck }),
+    superadmin: (u) => ({ title: `Jadikan ${u.name} superadmin?`, body: 'Superadmin adalah akun sistem: mengelola akun, master data, dan data siswa, tetapi tidak bisa membuat kuis.', label: 'Jadikan superadmin', icon: ShieldCheck }),
+    orang_tua: (u) => ({ title: `Cabut akses ${u.name}?`, body: 'Akun ini kembali menjadi akun biasa (orang tua). Kuis yang sudah dibuat tetap ada.', label: 'Cabut akses', danger: true, icon: AlertTriangle }),
 };
+
+// Konfirmasi di dalam halaman (bukan window.confirm) supaya tampil sama di semua browser
+function ConfirmDialog({ ask, onCancel }) {
+    const Icon = ask.icon || KeyRound;
+    return (
+        <ModalShell label={ask.title} role="alertdialog" size="max-w-sm" onClose={onCancel}>
+            <div className="p-5 flex gap-3">
+                <span className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center ${ask.danger ? 'bg-red-50 text-red-600' : 'bg-green-50 text-[#1b6d39]'}`}><Icon size={18} /></span>
+                <div className="space-y-1.5">
+                    <h3 className="font-semibold text-gray-900 break-words">{ask.title}</h3>
+                    <p className="text-sm text-gray-600">{ask.body}</p>
+                    <p className="text-sm text-gray-500">Akun ini akan keluar dari semua perangkat dan perlu masuk lagi.</p>
+                </div>
+            </div>
+            <div className="flex gap-2 justify-end px-5 py-3.5 bg-gray-50 border-t border-gray-100">
+                <button type="button" autoFocus onClick={onCancel} className="px-4 h-10 rounded-lg text-sm font-medium text-gray-700 border border-gray-200 bg-white hover:bg-gray-50">Batal</button>
+                <button type="button" onClick={ask.run}
+                    className={`px-4 h-10 rounded-lg text-sm font-medium text-white active:scale-[0.98] transition-[background-color,transform] ${ask.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-[#1b6d39] hover:bg-[#14532b]'}`}>
+                    {ask.label}
+                </button>
+            </div>
+        </ModalShell>
+    );
+}
 
 /** Halaman khusus superadmin (akun sistem): mengangkat dan mencabut guru. */
 export default function AccountManagement() {
@@ -31,6 +152,8 @@ export default function AccountManagement() {
     const [search, setSearch] = useState('');
     const [savingId, setSavingId] = useState(null);
     const [page, setPage] = useState(1);
+    const [tempPassword, setTempPassword] = useState(null);
+    const [ask, setAsk] = useState(null);
 
     const load = () => {
         setLoading(true);
@@ -62,8 +185,10 @@ export default function AccountManagement() {
     const firstNo = (currentPage - 1) * PER_PAGE;
     const pageItems = filtered.slice(firstNo, firstNo + PER_PAGE);
 
-    const changeAccess = async (u, access) => {
-        if (!window.confirm(`${CONFIRM[access](u)}\n\nAkun ini akan keluar dari semua perangkat dan perlu masuk lagi.`)) return;
+    const changeAccess = (u, access) => setAsk({ ...CONFIRM[access](u), run: () => saveAccess(u, access) });
+
+    const saveAccess = async (u, access) => {
+        setAsk(null);
         setSavingId(u.id);
         setNotice(null);
         try {
@@ -77,7 +202,28 @@ export default function AccountManagement() {
         }
     };
 
-    const actions = (u) => {
+    const resetPassword = (u) => setAsk({
+        title: `Buatkan password baru untuk ${u.name}?`,
+        body: 'Password lama tidak berlaku lagi. Password sementara ditampilkan sekali untuk dikirim ke pemilik akun.',
+        label: 'Buat password baru',
+        run: () => createPassword(u),
+    });
+
+    const createPassword = async (u) => {
+        setAsk(null);
+        setSavingId(u.id);
+        setNotice(null);
+        try {
+            const { data } = await axios.post(`/api/accounts/${u.id}/reset-password`);
+            setTempPassword({ user: u, password: data.password });
+        } catch (err) {
+            setNotice({ ok: false, text: err.response?.data?.message || 'Gagal membuat password baru.' });
+        } finally {
+            setSavingId(null);
+        }
+    };
+
+    const actions = (u, compact = false) => {
         if (u.id === me.id) return <span className="text-xs text-gray-400">Akun Anda</span>;
         const current = u.role;
         const btn = (access, label, tone = 'default') => (
@@ -93,13 +239,25 @@ export default function AccountManagement() {
                 {label}
             </button>
         );
+        // Di tabel, tombol password cukup ikon (label lengkap di tooltip) supaya kolom Nama tidak terjepit
         return (
-            <div className="flex flex-wrap gap-1.5 md:justify-end">
+            <div className={`flex gap-1.5 ${compact ? 'flex-nowrap justify-end items-center' : 'flex-wrap'}`}>
                 {current === 'orang_tua' && btn('guru', 'Jadikan guru', 'primary')}
                 {current === 'guru' && btn('superadmin', 'Jadikan superadmin')}
                 {current === 'superadmin' && btn('guru', 'Jadikan guru')}
                 {current === 'guru' && btn('orang_tua', 'Cabut akses guru', 'danger')}
                 {current === 'superadmin' && btn('orang_tua', 'Cabut akses', 'danger')}
+                <button
+                    type="button"
+                    disabled={savingId === u.id}
+                    onClick={() => resetPassword(u)}
+                    title="Buat password baru"
+                    aria-label={`Buat password baru untuk ${u.name}`}
+                    className={`shrink-0 rounded-lg text-xs font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-[#1b6d39] transition-colors disabled:opacity-50 whitespace-nowrap inline-flex items-center justify-center gap-1 ${compact ? 'h-[30px] w-[30px] 2xl:w-auto 2xl:px-3' : 'px-3 py-1.5'}`}
+                >
+                    <KeyRound size={13} />
+                    <span className={compact ? 'hidden 2xl:inline' : ''}>Password baru</span>
+                </button>
             </div>
         );
     };
@@ -133,7 +291,7 @@ export default function AccountManagement() {
         <AdminLayout>
             <div className="mb-6 sm:mb-8">
                 <h1 className="text-2xl sm:text-3xl font-medium text-gray-900 mb-1"><RevealText>Kelola akun</RevealText></h1>
-                <p className="text-sm text-gray-500">Guru baru mendaftar seperti biasa, lalu diangkat menjadi guru dari halaman ini.</p>
+                <p className="text-sm text-gray-500">Guru baru mendaftar seperti biasa, lalu diangkat menjadi guru dari halaman ini. Pengguna yang lupa password dibuatkan password baru di sini.</p>
             </div>
 
             {loading && !users.length ? (
@@ -205,26 +363,27 @@ export default function AccountManagement() {
                         <table className="w-full text-sm text-left text-gray-500">
                             <thead className="text-xs text-gray-700 bg-gray-50 border-b border-gray-100">
                                 <tr>
-                                    <th scope="col" className="px-4 lg:px-6 py-4 w-12">No</th>
-                                    <th scope="col" className="px-4 lg:px-6 py-4">Nama</th>
+                                    <th scope="col" className="pl-4 lg:pl-6 pr-2 py-4 w-10">No</th>
+                                    <th scope="col" className="px-4 lg:px-6 py-4 min-w-[9rem]">Nama</th>
                                     <th scope="col" className="px-4 lg:px-6 py-4">Email</th>
-                                    <th scope="col" className="px-4 lg:px-6 py-4 min-w-[180px]">{view === 'guru' ? 'Kuis' : 'Anak (Kelas)'}</th>
-                                    <th scope="col" className="px-4 lg:px-6 py-4 whitespace-nowrap">Terdaftar</th>
-                                    <th scope="col" className="px-4 lg:px-6 py-4 text-right">Akses</th>
+                                    <th scope="col" className="px-4 lg:px-6 py-4 min-w-[170px]">{view === 'guru' ? 'Kuis' : 'Anak (Kelas)'}</th>
+                                    <th scope="col" className="px-4 lg:px-6 py-4 text-right">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {pageItems.length ? pageItems.map((u, i) => (
                                     <tr key={u.id} className="bg-white border-b border-gray-50 hover:bg-gray-50/50">
-                                        <td className="px-4 lg:px-6 py-4 text-gray-400">{firstNo + i + 1}</td>
+                                        <td className="pl-4 lg:pl-6 pr-2 py-4 text-gray-400 tabular-nums">{firstNo + i + 1}</td>
                                         <td className="px-4 lg:px-6 py-4">{nameCell(u)}</td>
-                                        <td className="px-4 lg:px-6 py-4 whitespace-nowrap">{u.email}</td>
+                                        <td className="px-4 lg:px-6 py-4">
+                                            <div className="text-gray-700 [overflow-wrap:anywhere]">{emailParts(u.email)}</div>
+                                            <div className="text-xs text-gray-400 mt-0.5 whitespace-nowrap">Daftar {dateLabel(u.created_at)}</div>
+                                        </td>
                                         <td className="px-4 lg:px-6 py-4">{detail(u)}</td>
-                                        <td className="px-4 lg:px-6 py-4 whitespace-nowrap">{dateLabel(u.created_at)}</td>
-                                        <td className="px-4 lg:px-6 py-4">{actions(u)}</td>
+                                        <td className="px-4 lg:px-6 py-4">{actions(u, true)}</td>
                                     </tr>
                                 )) : (
-                                    <tr><td colSpan="6" className="px-6 py-8 text-center text-gray-400">Tidak ada akun yang cocok.</td></tr>
+                                    <tr><td colSpan="5" className="px-6 py-8 text-center text-gray-400">Tidak ada akun yang cocok.</td></tr>
                                 )}
                             </tbody>
                         </table>
@@ -232,6 +391,8 @@ export default function AccountManagement() {
                     <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} label="Halaman daftar akun" />
                 </div>
             </>)}
+            {ask && <ConfirmDialog ask={ask} onCancel={() => setAsk(null)} />}
+            {tempPassword && <TempPasswordModal result={tempPassword} onClose={() => setTempPassword(null)} />}
         </AdminLayout>
     );
 }

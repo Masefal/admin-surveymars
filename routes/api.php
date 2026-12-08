@@ -67,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:superadmin')->group(function () {
         Route::get('/accounts', [AccountController::class, 'index']);
         Route::put('/accounts/{id}/access', [AccountController::class, 'updateAccess']);
+        Route::post('/accounts/{id}/reset-password', [AccountController::class, 'resetPassword'])->middleware('throttle:20,1');
     });
 
     Route::middleware('role:orang_tua')->group(function () {

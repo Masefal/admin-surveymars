@@ -48,4 +48,39 @@ class AccountController extends Controller
             'user' => $user->only(['id', 'name', 'email', 'role']),
         ]);
     }
+
+    /**
+     * Password lama tidak bisa dilihat (tersimpan sebagai hash), jadi superadmin membuatkan password sementara.
+     * Password ditampilkan sekali ke superadmin untuk diteruskan; pemilik akun lalu menggantinya di Pengaturan.
+     */
+    public function resetPassword(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id === $request->user()->id) {
+            return response()->json(['message' => 'Ganti password akun Anda sendiri lewat menu Pengaturan.'], 422);
+        }
+
+        $password = self::temporaryPassword();
+
+        DB::transaction(function () use ($user, $password) {
+            $user->password = $password; // di-hash oleh cast 'hashed'
+            $user->save();
+            $user->tokens()->delete();
+        });
+
+        return response()->json([
+            'message' => 'Password sementara dibuat.',
+            'password' => $password,
+        ]);
+    }
+
+    /** Mudah dibacakan lewat WA: tanpa huruf/angka yang mirip (0/O, 1/l/I). */
+    private static function temporaryPassword(): string
+    {
+        $chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+        $pick = fn (int $n) => implode('', array_map(fn () => $chars[random_int(0, strlen($chars) - 1)], range(1, $n)));
+
+        return 'Kuis-'.$pick(4).'-'.$pick(4);
+    }
 }
