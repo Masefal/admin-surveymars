@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { LayoutDashboard, BookOpen, FilePlus2, Database, Settings, LogOut, Menu, X, Users, LineChart } from 'lucide-react';
+import { LayoutDashboard, BookOpen, FilePlus2, Database, Settings, LogOut, Menu, X, Users, LineChart, ShieldCheck } from 'lucide-react';
 import logo from '../logo';
 
 export default function AdminLayout({ children }) {
@@ -25,6 +25,14 @@ export default function AdminLayout({ children }) {
         setSidebarOpen(false);
     }, [location.pathname]);
 
+    // Superadmin = akun sistem; halaman kuis dan dashboard guru diarahkan ke Kelola Akun
+    useEffect(() => {
+        const allowed = ['/kelola-akun', '/master-data', '/kelola-siswa', '/students/', '/pengaturan'];
+        if (userRole === 'superadmin' && !allowed.some(p => location.pathname.startsWith(p))) {
+            navigate('/kelola-akun', { replace: true });
+        }
+    }, [userRole, location.pathname, navigate]);
+
     const handleLogout = async () => {
         try {
             await axios.post('/api/logout');
@@ -44,6 +52,13 @@ export default function AdminLayout({ children }) {
             { name: 'Master Data', icon: <Database size={18} strokeWidth={1.75} />, path: '/master-data' },
             { name: 'Buat Quiz', icon: <FilePlus2 size={18} strokeWidth={1.75} />, path: '/generate' },
             { name: 'Bank Soal', icon: <BookOpen size={18} strokeWidth={1.75} />, path: '/quizzes' },
+            { name: 'Kelola Siswa', icon: <Users size={18} strokeWidth={1.75} />, path: '/kelola-siswa' }
+        );
+    }
+    else if (userRole === 'superadmin') {
+        menus.push(
+            { name: 'Kelola Akun', icon: <ShieldCheck size={18} strokeWidth={1.75} />, path: '/kelola-akun' },
+            { name: 'Master Data', icon: <Database size={18} strokeWidth={1.75} />, path: '/master-data' },
             { name: 'Kelola Siswa', icon: <Users size={18} strokeWidth={1.75} />, path: '/kelola-siswa' }
         );
     } 

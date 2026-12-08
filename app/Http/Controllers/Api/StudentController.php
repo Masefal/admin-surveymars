@@ -20,7 +20,7 @@ class StudentController extends Controller
 
         $query = Student::with(['studentClass', 'parent:id,name']);
 
-        if (! $user->isGuru()) {
+        if (! $user->managesStudents()) {
             $query->where('parent_id', $user->id);
         }
 
@@ -118,7 +118,7 @@ class StudentController extends Controller
 
         $materials = $performance->forStudents([$student->id])[$student->id] ?? [];
 
-        if (request()->user()->isGuru()) {
+        if (request()->user()->managesStudents()) {
             $student->load('parent:id,name');
             $student->setAttribute('parent_link_code', $student->parentLinkCode());
         }

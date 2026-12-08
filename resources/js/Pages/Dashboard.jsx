@@ -52,6 +52,8 @@ export default function Dashboard() {
     const isParent = user?.role === 'orang_tua';
 
     useEffect(() => {
+        // Superadmin tidak punya dashboard guru; AdminLayout mengarahkannya ke Kelola Akun
+        if (user?.role === 'superadmin') return;
         const fetchDashboardData = async () => {
             try {
                 if (isParent) {

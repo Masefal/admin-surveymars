@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { Loader2, Search } from 'lucide-react';
+import Pagination from './Pagination';
+
+const PER_PAGE = 15;
 
 const dateLabel = (iso) => {
     const d = iso ? new Date(iso) : null;
@@ -14,6 +17,7 @@ export default function ParentAccounts() {
     const [error, setError] = useState('');
     const [search, setSearch] = useState('');
     const [onlyUnlinked, setOnlyUnlinked] = useState(false);
+    const [page, setPage] = useState(1);
 
     useEffect(() => {
         axios.get('/api/parents')
@@ -34,6 +38,11 @@ export default function ParentAccounts() {
                 || (p.children || []).some(c => c.name.toLowerCase().includes(q) || (c.student_class?.name || '').toLowerCase() === q));
     }, [parents, search, onlyUnlinked]);
 
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+    const currentPage = Math.min(page, totalPages);
+    const firstNo = (currentPage - 1) * PER_PAGE;
+    const pageItems = filtered.slice(firstNo, firstNo + PER_PAGE);
+
     const childrenList = (p) => (p.children || []).length ? (
         <div className="flex flex-wrap gap-1.5">
             {p.children.map(c => (
@@ -50,26 +59,26 @@ export default function ParentAccounts() {
         return <div className="flex justify-center p-10"><Loader2 className="animate-spin text-[#1b6d39]" size={32} /></div>;
     }
     if (error) {
-        return <p className="p-6 text-sm text-red-600">{error}</p>;
+        return <p className="bg-white rounded-xl border border-gray-200/70 p-6 text-sm text-red-600">{error}</p>;
     }
 
     return (
         <>
-            <div className="p-3 sm:p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
+            <div className="bg-white rounded-xl border border-gray-200/70 p-3 sm:p-4 mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
                     <label className="relative flex-1 sm:max-w-xs">
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                         <input
                             type="search"
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                             placeholder="Cari nama, email, anak, atau kelas"
                             aria-label="Cari akun orang tua"
                             className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:border-[#1b6d39] focus:ring-2 focus:ring-[#1b6d39]/15 focus:outline-none"
                         />
                     </label>
                     <label className="inline-flex items-center gap-2 text-sm text-gray-600">
-                        <input type="checkbox" className="accent-[#1b6d39]" checked={onlyUnlinked} onChange={(e) => setOnlyUnlinked(e.target.checked)} />
+                        <input type="checkbox" className="accent-[#1b6d39]" checked={onlyUnlinked} onChange={(e) => { setOnlyUnlinked(e.target.checked); setPage(1); }} />
                         Hanya yang belum menautkan anak
                     </label>
                 </div>
@@ -78,8 +87,9 @@ export default function ParentAccounts() {
                 </p>
             </div>
 
+            <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden">
             <ul className="md:hidden divide-y divide-gray-100">
-                {filtered.length ? filtered.map(p => (
+                {pageItems.length ? pageItems.map(p => (
                     <li key={p.id} className="p-4 space-y-2">
                         <div>
                             <div className="font-medium text-gray-900 break-words">{p.name}</div>
@@ -103,9 +113,9 @@ export default function ParentAccounts() {
                         </tr>
                     </thead>
                     <tbody>
-                        {filtered.length ? filtered.map((p, i) => (
+                        {pageItems.length ? pageItems.map((p, i) => (
                             <tr key={p.id} className="bg-white border-b border-gray-50 hover:bg-gray-50/50">
-                                <td className="px-4 lg:px-6 py-4 text-gray-400">{i + 1}</td>
+                                <td className="px-4 lg:px-6 py-4 text-gray-400">{firstNo + i + 1}</td>
                                 <td className="px-4 lg:px-6 py-4 font-medium text-gray-900">{p.name}</td>
                                 <td className="px-4 lg:px-6 py-4 break-all">{p.email}</td>
                                 <td className="px-4 lg:px-6 py-4">{childrenList(p)}</td>
@@ -116,6 +126,8 @@ export default function ParentAccounts() {
                         )}
                     </tbody>
                 </table>
+            </div>
+            <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} label="Halaman akun orang tua" />
             </div>
         </>
     );

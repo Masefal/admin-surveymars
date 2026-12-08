@@ -263,9 +263,7 @@ export default function StudentManagement() {
             </div>
 
             {view === 'ortu' ? (
-                <div className="bg-white rounded-xl border border-gray-200/70 overflow-hidden">
-                    <ParentAccounts />
-                </div>
+                <ParentAccounts />
             ) : (<>
             {!loading && students.length > 0 && (
                 <div className="bg-white rounded-xl border border-gray-200/70 p-3 sm:p-4 mb-4 space-y-3">

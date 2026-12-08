@@ -17,6 +17,7 @@ import Pengaturan from './Pages/Pengaturan';
 import StudentManagement from './Pages/StudentManagement';
 import PantauAnak from './Pages/PantauAnak';
 import StudentReport from './Pages/StudentReport';
+import AccountManagement from './Pages/AccountManagement';
 import { MotionRoot } from './motion';
 import 'lenis/dist/lenis.css';
 
@@ -69,6 +70,7 @@ function App() {
                 <Route path="/q/:quizId/play" element={<StudentQuiz />} />
                 <Route path="/q/:quizId/result" element={<StudentResult />} />
                 <Route path="/kelola-siswa" element={<StudentManagement />} />
+                <Route path="/kelola-akun" element={<AccountManagement />} />
                 <Route path="/pantau-anak" element={<PantauAnak />} />
                 <Route path="/students/:id/report" element={<StudentReport />} />
                 <Route path="*" element={<NotFound />} />

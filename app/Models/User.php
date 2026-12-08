@@ -52,6 +52,23 @@ class User extends Authenticatable
         return $this->role === 'guru';
     }
 
+    /** Akun sistem: mengelola akun, master data, dan data siswa, tanpa fitur kuis. */
+    public function isSuperadmin(): bool
+    {
+        return $this->role === 'superadmin';
+    }
+
+    /** Boleh melihat dan mengelola semua data siswa (guru dan superadmin). */
+    public function managesStudents(): bool
+    {
+        return $this->isGuru() || $this->isSuperadmin();
+    }
+
+    public function quizzes()
+    {
+        return $this->hasMany(Quiz::class, 'user_id');
+    }
+
     public function isOrangTua(): bool
     {
         return $this->role === 'orang_tua';
