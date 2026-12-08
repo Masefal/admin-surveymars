@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Models\Student;
 use App\Models\StudentResult;
+use App\Models\User;
 use App\Services\MaterialPerformance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,20 @@ class StudentController extends Controller
         });
 
         return response()->json($students);
+    }
+
+    /**
+     * Daftar akun orang tua yang sudah mendaftar beserta anak yang tertaut (khusus guru).
+     * Akun yang belum menautkan anak tetap ikut, supaya guru tahu siapa yang perlu dibantu.
+     */
+    public function parents()
+    {
+        $parents = User::where('role', 'orang_tua')
+            ->with(['children' => fn ($q) => $q->select('id', 'name', 'nisn', 'student_class_id', 'parent_id')->orderBy('name'), 'children.studentClass:id,name'])
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'created_at']);
+
+        return response()->json($parents);
     }
 
     public function store(Request $request)

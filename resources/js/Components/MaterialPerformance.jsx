@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 // Sama dengan MaterialPerformance::PASSING_PERCENT di backend
@@ -6,8 +6,13 @@ export const PASSING_PERCENT = 70;
 
 const barColor = (p) => (p >= PASSING_PERCENT ? 'bg-green-500' : 'bg-red-500');
 
-/** Chip ringkas materi yang perlu perhatian khusus (dipakai di tabel Kelola Siswa). */
-export function NeedsAttentionNote({ items = [], hasData = true }) {
+/**
+ * Chip ringkas materi yang perlu perhatian khusus (dipakai di tabel Kelola Siswa).
+ * Dengan `limit`, hanya materi terlemah yang tampil; sisanya bisa dibuka lewat tombol.
+ */
+export function NeedsAttentionNote({ items = [], hasData = true, limit = 0 }) {
+    const [expanded, setExpanded] = useState(false);
+
     if (!hasData) {
         return <span className="text-xs text-gray-400">Belum ada nilai</span>;
     }
@@ -18,18 +23,28 @@ export function NeedsAttentionNote({ items = [], hasData = true }) {
             </span>
         );
     }
+
+    const collapsible = limit > 0 && items.length > limit;
+    const shown = collapsible && !expanded ? items.slice(0, limit) : items;
+
     return (
         <div className="space-y-1">
             <div className="flex items-center gap-1 text-xs font-medium text-red-600">
-                <AlertTriangle size={12} /> Perlu perhatian khusus
+                <AlertTriangle size={12} /> Perlu perhatian khusus{collapsible ? ` · ${items.length} materi` : ''}
             </div>
             <div className="flex flex-wrap gap-1">
-                {items.map((m, i) => (
-                    <span key={i} title={`${m.subject || '-'} · ${m.correct}/${m.total} soal benar`}
-                        className="bg-red-50 text-red-700 border border-red-100 px-2 py-0.5 rounded-md text-xs font-semibold">
+                {shown.map((m, i) => (
+                    <span key={i} title={`${m.material} · ${m.subject || '-'} · ${m.correct}/${m.total} soal benar`}
+                        className={`bg-red-50 text-red-700 border border-red-100 px-2 py-0.5 rounded-md text-xs font-semibold ${collapsible ? 'max-w-[16rem] truncate' : ''}`}>
                         {m.material} <span className="font-semibold">{m.percent}%</span>
                     </span>
                 ))}
+                {collapsible && (
+                    <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded}
+                        className="px-2 py-0.5 rounded-md text-xs font-semibold text-gray-600 bg-gray-50 border border-gray-200 hover:bg-gray-100">
+                        {expanded ? 'Ringkas' : `+${items.length - limit} lainnya`}
+                    </button>
+                )}
             </div>
         </div>
     );
